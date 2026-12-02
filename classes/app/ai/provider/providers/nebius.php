@@ -50,6 +50,8 @@ class nebius extends provider implements interfaces\chat_completion, interfaces\
         $this->max_tokens = (int) $max_tokens;
 
         $this->curl = $this->base_factory->curl();
+        // A provider that stops answering must not hold a request open forever.
+        $this->curl->setopt(['CURLOPT_CONNECTTIMEOUT' => 15, 'CURLOPT_TIMEOUT' => 180]);
         $this->curl->setHeader([
             "Authorization: Bearer {$this->api_key}",
             'Content-Type: application/json'

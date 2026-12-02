@@ -283,6 +283,14 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
             'messages' => $messages,
         ];
 
+        // OpenAI structured output needs a plain top-level object. A schema of another shape (for example a
+        // top-level anyOf of reply variants) is wrapped in one property and unwrapped again from the reply.
+        $wrapped = $json_schema !== null && (($json_schema['type'] ?? null) !== 'object' ||
+            array_intersect(['anyOf', 'oneOf', 'allOf', 'enum', 'const', 'not'], array_keys($json_schema)));
+        if ($wrapped) {
+            $json_schema = ['type' => 'object', 'properties' => ['step' => $json_schema],
+                'required' => ['step'], 'additionalProperties' => false];
+        }
         if ($json_schema !== null) {
             $payload['response_format'] = [
                 'type' => 'json_schema',
@@ -291,6 +299,9 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
                     'schema' => $json_schema
                 ],
             ];
+            if (get_config('local_mxaimanager', 'openai_strict_schema')) {
+                $payload['response_format']['json_schema']['strict'] = true;
+            }
         } elseif ($json_mode) {
             $payload['response_format'] = [
                 'type' => 'json_object',
@@ -309,10 +320,18 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
                 throw new \Exception('Missing content in OpenAI response. OpenAI response: ' . $response);
             }
 
+            $content = $json['choices'][0]['message']['content'];
+            if ($wrapped) {
+                $decoded = json_decode($content, true);
+                if (is_array($decoded) && array_key_exists('step', $decoded) && count($decoded) === 1) {
+                    $content = json_encode($decoded['step'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                }
+            }
+
             return new chat_completion_request(
                 $payload,
                 $json,
-                $json['choices'][0]['message']['content'],
+                $content,
                 $json['usage']['prompt_tokens'],
                 $json['usage']['completion_tokens'],
                 $json['choices'][0]['finish_reason'] ?? 'stop'

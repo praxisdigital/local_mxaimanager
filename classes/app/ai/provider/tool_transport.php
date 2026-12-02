@@ -66,6 +66,8 @@ class tool_transport
         }
 
         $curl = $this->factory->curl();
+        // A provider that stops answering must not hold a request open forever.
+        $curl->setopt(['CURLOPT_CONNECTTIMEOUT' => 15, 'CURLOPT_TIMEOUT' => 180]);
         $curl->setHeader([
             'Authorization: Bearer ' . ($this->config['api_key'] ?? ''),
             'Content-Type: application/json',
