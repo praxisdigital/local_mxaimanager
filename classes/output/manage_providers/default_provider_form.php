@@ -82,41 +82,6 @@ class default_provider_form extends \moodleform
         $this->add_action_buttons();
     }
 
-    public function validation($data, $files): array
-    {
-        $errors = [];
-        $actions = $this->base_factory->ai()->provider()->get_actions();
-
-        /** @var string $interface */
-        foreach ($actions as $interface => $action) {
-            if (empty($data[$interface]) || ((int)$data[$interface]) === 0) {
-                $errors[$interface] = get_string('required');
-            }
-
-            $providers_supporting_action = $this->base_factory->ai()->provider()->get_providers_supporting_action(
-                $interface
-            );
-            $configured_providers_supporting_action = $this->base_factory->ai()->provider()->repository(
-            )->get_all_by_classnames($providers_supporting_action);
-
-            $providers_supporting_action_exists = $configured_providers_supporting_action->filter(
-                static function (entity $provider) use ($data, $interface) {
-                    if (!isset($data[$interface])) {
-                        return false;
-                    }
-
-                    return $provider->get_id() === (int)$data[$interface];
-                }
-            )->not_empty();
-
-            if (!$providers_supporting_action_exists) {
-                $errors[$interface] = get_string('required');
-            }
-        }
-
-        return $errors;
-    }
-
     private function add_default_actions(\MoodleQuickForm $mform): void
     {
         $actions = $this->base_factory->ai()->provider()->get_actions();
