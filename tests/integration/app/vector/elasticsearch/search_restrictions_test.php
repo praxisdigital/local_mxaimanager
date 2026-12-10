@@ -8,10 +8,29 @@ use local_mxaimanager\app\vector\elasticsearch\vector;
 
 defined('MOODLE_INTERNAL') || die();
 
-/** Live regression test for restrictions on Elasticsearch nearest-neighbor hits. */
+/** Live regression tests for restrictions on Elasticsearch search hits. */
 final class search_restrictions_test extends \advanced_testcase
 {
     public function test_restrictions_apply_to_nearest_neighbors(): void
+    {
+        $this->check_search_results([
+            1 => ['category' => 'guides', 'status' => 'active', 'vector' => [0.8, 0.6]],
+            2 => ['category' => 'news', 'status' => 'active', 'vector' => [1, 0]],
+            3 => ['category' => 'guides', 'status' => 'archived', 'vector' => [1, 0]],
+        ], ['1', '2', '3']);
+    }
+
+    public function test_restrictions_apply_to_query_hits_without_vectors(): void
+    {
+        // Without embeddings, these documents can only match the regular query, never kNN.
+        $this->check_search_results([
+            1 => ['category' => 'guides', 'status' => 'active'],
+            2 => ['category' => 'news', 'status' => 'active'],
+            3 => ['category' => 'guides', 'status' => 'archived'],
+        ], []);
+    }
+
+    private function check_search_results(array $documents, array $unfilteredids): void
     {
         global $CFG;
 
@@ -45,14 +64,8 @@ final class search_restrictions_test extends \advanced_testcase
         $created = $curl->put($endpoint, json_encode(['mappings' => $mapping], JSON_THROW_ON_ERROR));
         $this->assertSame(200, $curl->get_info()['http_code'] ?? null, $created);
         try {
-            foreach ([
-                1 => ['guides', 'active', [0.8, 0.6]],
-                2 => ['news', 'active', [1, 0]],
-                3 => ['guides', 'archived', [1, 0]],
-            ] as $id => [$category, $status, $embedding]) {
-                $this->assertSame($id, $adapter->upsert($index, [
-                    'id' => $id, 'category' => $category, 'status' => $status, 'vector' => $embedding,
-                ]));
+            foreach ($documents as $id => $document) {
+                $this->assertSame($id, $adapter->upsert($index, ['id' => $id] + $document));
             }
             $refresh = $curl->post("$endpoint/_refresh");
             $this->assertSame(200, $curl->get_info()['http_code'] ?? null, $refresh);
@@ -68,7 +81,7 @@ final class search_restrictions_test extends \advanced_testcase
                 $actual[$case] = $ids;
             }
             $this->assertSame([
-                'control' => ['1', '2', '3'], 'include' => ['1', '3'],
+                'control' => $unfilteredids, 'include' => ['1', '3'],
                 'exclude' => ['1', '2'], 'both' => ['1'],
             ], $actual);
         } finally {
