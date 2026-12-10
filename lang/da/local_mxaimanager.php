@@ -66,14 +66,21 @@ $string['azure_live_endpoint'] = 'Azure-ressourcens endpoint';
 $string['azure_live_api_key'] = 'Azure API-nøgle';
 $string['azure_live_api_key_help'] = 'Indtast nøglen til Azure Voice Live-ressourcen. Den gemte nøgle er synlig, når du redigerer udbyderen.';
 $string['azure_live_model'] = 'Model til samtale i realtid';
+$string['azure_live_model_help'] = 'Indtast et Voice Live-model-ID, fx gpt-4.1-mini. Modellen skal være tilgængelig i din Azure-region og fungere sammen med den valgte transskriptionsmodel.';
 $string['azure_live_voice'] = 'Stemme til samtale i realtid';
+$string['azure_live_voice_help'] = 'Indtast navnet på en Azure-standardstemme, fx da-DK-ChristelNeural eller da-DK-JeppeNeural. Feltet vælger stemmen, ikke transskriptionssproget.';
+$string['azure_live_transcription_model'] = 'Transskriptionsmodel';
+$string['azure_live_transcription_model_help'] = 'Bestemmer, hvordan brugerens tale transskriberes. Det anbefalede valg bruger MAI Transcribe 2 til GPT Realtime-modeller og Azure Speech til øvrige modeller.';
+$string['azure_live_transcription_recommended'] = 'Anbefalet til samtalemodellen';
+$string['azure_live_invalid_transcription_model'] = 'Vælg Azure Speech, MAI Transcribe 2 eller det anbefalede valg.';
+$string['azure_live_incompatible_transcription'] = 'Samtalemodellen fungerer ikke sammen med den valgte transskriptionsmodel. Vælg en kompatibel transskriptionsmodel eller det anbefalede valg i udbyderens indstillinger.';
 $string['azure_live_silence'] = 'Pause før svar (millisekunder)';
 $string['azure_live_inherit'] = 'Brug udbyderens standard';
 $string['azure_live_invalid_endpoint'] = 'Indtast et HTTPS-endpoint til en Azure-ressource eller -region uden sti, port, forespørgsel eller loginoplysninger.';
 $string['azure_live_invalid_key'] = 'Indtast en Azure API-nøgle uden mellemrum eller linjeskift.';
-$string['azure_live_invalid_model'] = 'Vælg en understøttet model.';
+$string['azure_live_invalid_model'] = 'Indtast et gyldigt model-ID, fx gpt-4.1-mini.';
 $string['use_preconfigured_default'] = 'Brug den forudkonfigurerede standardudbyder ({$a})';
-$string['azure_live_invalid_voice'] = 'Vælg en understøttet stemme.';
+$string['azure_live_invalid_voice'] = 'Indtast et gyldigt navn på en Azure-standardstemme, fx da-DK-ChristelNeural.';
 $string['azure_live_invalid_silence_ms'] = 'Indtast et heltal.';
 
 // Manage Features

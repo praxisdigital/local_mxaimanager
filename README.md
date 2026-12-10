@@ -123,12 +123,19 @@ Enter the required resource key in **Azure API key**. Like other providers, Azur
 the key unencrypted in the provider configuration and shows the saved value to users who can edit
 the provider. To rotate the key, edit the provider and save a replacement.
 
-The model selector offers `gpt-4.1-mini` (default), `gpt-4.1`, `gpt-4.1-nano`, `gpt-4o`, and `gpt-4o-mini`.
-All five are configured to use Azure Speech transcription (`azure-speech`) with the Danish locale `da-DK`.
+Enter a Voice Live conversation model ID, such as `gpt-4.1-mini` (default) or `gpt-realtime`, and an Azure standard
+voice name, such as `da-DK-ChristelNeural` (default) or `da-DK-JeppeNeural`.
 Check [Voice Live model availability for your Azure resource region](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/regions?tabs=voice-live#llm-availability-and-processing-scope)
 and test Danish speech and playback before using a new model with learners.
-The voice defaults to Christel, with Jeppe also available, and the pause defaults to 500 ms.
-A feature can override the model, voice, and pause or inherit the provider instance's values.
+
+The provider's transcription setting offers **Recommended**, `azure-speech` (`da-DK`), and `mai-transcribe-2` (`da`).
+Recommended uses MAI Transcribe 2 for GPT Realtime models and Azure Speech for other models, preserving the previous
+default for GPT-4.1 and GPT-4o configurations. Refer to the
+[Voice Live 2026-07-15 compatibility reference](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live-api-reference-2026-07-15#realtimeaudioinputtranscriptionsettings)
+for supported combinations. The plugin rejects known incompatible pairs; Azure determines the availability of other model IDs.
+
+The pause defaults to 500 ms. A feature can override the model, voice, and pause or leave them blank to inherit.
+Transcription is configured on the provider instance; **Recommended** follows the effective conversation model.
 Configure the provider as the feature's live conversation provider or as the default for that action.
 
 Consumers register the `interfaces\live_conversation` action and call

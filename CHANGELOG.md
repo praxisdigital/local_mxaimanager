@@ -4,8 +4,9 @@
 
 ### Added
 
+- Azure Voice Live supports configurable Danish transcription with Azure Speech or MAI Transcribe 2, including model-aware recommendations and validation.
 - Azure Voice Live writes failure metadata for WebRTC signaling to the PHP server error log. The user-facing error stays generic, and diagnostics exclude credentials, SDP, conversation text, and raw response bodies.
 
 ### Changed
 
-- Documented the five selectable Voice Live conversation models and their Danish Azure Speech settings. Added an integration test that checks that a non-default model selected in Moodle is saved and sent in the Azure signaling request.
+- Azure Voice Live conversation model and Azure standard voice are documented free-text settings. Existing defaults and feature-level inheritance are preserved.

@@ -71,9 +71,9 @@ $string['azure_live_silence'] = 'Pause før svar (millisekund)';
 $string['azure_live_inherit'] = 'Bruk standardverdien til leverandøren';
 $string['azure_live_invalid_endpoint'] = 'Skriv inn eit HTTPS-endepunkt for ein Azure-ressurs eller -region, utan sti, port, spørjestreng eller påloggingsopplysningar.';
 $string['azure_live_invalid_key'] = 'Skriv inn ein Azure API-nøkkel utan mellomrom eller linjeskift.';
-$string['azure_live_invalid_model'] = 'Vel ein modell som er støtta.';
+$string['azure_live_invalid_model'] = 'Skriv inn ein gyldig modell-ID, til dømes gpt-4.1-mini.';
 $string['use_preconfigured_default'] = 'Bruk den førehandskonfigurerte standardleverandøren ({$a})';
-$string['azure_live_invalid_voice'] = 'Vel ei stemme som er støtta.';
+$string['azure_live_invalid_voice'] = 'Skriv inn eit gyldig namn på ei Azure-standardstemme, til dømes da-DK-ChristelNeural.';
 $string['azure_live_invalid_silence_ms'] = 'Skriv inn eit heiltal.';
 
 // Manage Features

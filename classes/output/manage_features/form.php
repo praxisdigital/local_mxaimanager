@@ -92,7 +92,8 @@ class form extends \moodleform
             $provider = $this->base_factory->ai()->provider()->repository()->get_by_id($providerid);
             if ($provider->get_classname() === \local_mxaimanager\app\ai\provider\providers\azure_voice_live::class) {
                 $class = \local_mxaimanager\app\ai\provider\providers\azure_voice_live::class;
-                $errors = $class::validate_voice_fields($data, $class::get_provider_moodleform_element_prefix(), true);
+                $config = json_decode($provider->get_config_json(), true);
+                $errors = $class::validate_action_voice_fields($data, is_array($config) ? $config : []);
             }
         }
         return $errors;

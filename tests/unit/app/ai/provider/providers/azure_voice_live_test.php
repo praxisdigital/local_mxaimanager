@@ -135,7 +135,7 @@ class azure_voice_live_test extends \base_testcase
         foreach ([['api_key' => null], ['api_key' => ''], ['api_key' => 'synthetic invalid key'],
                 ['api_key' => "synthetic-key\r\nheader: injected"], ['api_key' => str_repeat('x', 513)],
                 ['api_key' => ['not-a-string']], ['endpoint' => 'https://evil.test'],
-                ['voice' => 'other'], ['silence_ms' => 299.9], ['silence_ms' => -1], ['model' => 'bad/model']] as $config) {
+                ['voice' => 'voice"'], ['silence_ms' => 299.9], ['silence_ms' => -1], ['model' => 'bad/model']] as $config) {
             try {
                 $this->provider($factory, $config);
                 $this->fail('Invalid configuration accepted');
@@ -354,25 +354,25 @@ class azure_voice_live_test extends \base_testcase
         $this->assertFalse(azure_voice_live::valid_offer("v=0\nno audio"));
         $this->assertFalse(azure_voice_live::valid_offer(self::OFFER . "\0"));
         $this->assertSame([], azure_voice_live::validate_voice_fields(['p_model' => '', 'p_voice' => '', 'p_silence_ms' => ''], 'p_', true));
-        $this->assertCount(3, azure_voice_live::validate_voice_fields(['p_model' => '/', 'p_voice' => 'bad', 'p_silence_ms' => '1.5'], 'p_', true));
+        $this->assertCount(3, azure_voice_live::validate_voice_fields(['p_model' => '/', 'p_voice' => '<', 'p_silence_ms' => '1.5'], 'p_', true));
         $provider = $this->provider($this->createMock(factory::class));
         $this->expectException(invalid_provider_instance_configuration::class);
         $provider->open_live_conversation('invalid', '', '', 1);
     }
 
-    public function test_realtime_model_is_rejected_by_form_validation_and_runtime(): void
+    public function test_incompatible_transcription_is_rejected_for_feature_override_and_runtime(): void
     {
-        $this->assertSame(
-            [],
-            azure_voice_live::validate_voice_fields(['p_model' => azure_voice_live::DEFAULT_MODEL], 'p_', true)
-        );
+        $prefix = azure_voice_live::get_provider_moodleform_element_prefix();
+        $data = [$prefix . 'model' => 'gpt-realtime'];
+        $this->assertSame([], azure_voice_live::validate_action_voice_fields($data, []));
         $this->assertArrayHasKey(
-            'p_model',
-            azure_voice_live::validate_voice_fields(['p_model' => 'gpt-realtime'], 'p_', true)
+            $prefix . 'model',
+            azure_voice_live::validate_action_voice_fields($data, ['transcription_model' => 'azure-speech'])
         );
+        $this->assertSame([], azure_voice_live::validate_action_voice_fields($data, ['transcription_model' => 'mai-transcribe-2']));
         $factory = $this->createMock(factory::class);
         $factory->expects($this->never())->method('curl');
         $this->expectException(invalid_provider_instance_configuration::class);
-        $this->provider($factory, ['model' => 'gpt-realtime-mini']);
+        $this->provider($factory, ['model' => 'gpt-realtime-mini', 'transcription_model' => 'azure-speech']);
     }
 }

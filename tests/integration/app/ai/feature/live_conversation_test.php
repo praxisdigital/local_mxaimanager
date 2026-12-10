@@ -105,18 +105,9 @@ class live_conversation_test extends \advanced_testcase
         ]];
 
         $factory = factory::make();
+        $feature = $this->create_feature_with_override($factory, '{"silence_ms":"750"}');
         $features = $factory->ai()->feature();
-        $feature = $features->entity()
-            ->set_component('local_mxaimanager')
-            ->set_name_identifier('live_conversation')
-            ->set_description_identifier('pluginname');
-        $feature->set_id($features->repository()->insert($feature));
         $actions = $features->action()->repository();
-        $actions->insert($features->action()->entity()
-            ->set_feature_id($feature->get_id())
-            ->set_action_interface(live_conversation::class)
-            ->set_provider_id(-1)
-            ->set_settings_json('{"silence_ms":"750"}'));
 
         form::mock_submit([
             'id' => $feature->get_id(),
@@ -134,5 +125,57 @@ class live_conversation_test extends \advanced_testcase
         $this->assertSame($submitted === '' ? null : '{"silence_ms":"0"}', $saved->get_settings_json());
         [, $config] = $features->provider_resolver($factory, $feature)->get_provider_and_config(live_conversation::class);
         $this->assertSame($expected, $config['silence_ms']);
+    }
+
+    public function test_feature_form_rejects_model_override_incompatible_with_provider_transcription(): void
+    {
+        global $CFG, $PAGE;
+
+        $this->setAdminUser();
+        $CFG->local_mxaimanager_preconfigured_providers = [[
+            'name' => 'Azure live', 'classname' => azure_voice_live::class,
+            'endpoint' => 'https://resource.services.ai.azure.com', 'api_key' => 'synthetic-integration-key',
+            'transcription_model' => 'azure-speech',
+        ]];
+        $factory = factory::make();
+        $feature = $this->create_feature_with_override($factory, null);
+        $url = new \moodle_url('/local/mxaimanager/view.php', ['view' => 'manage_features', 'action' => 'edit', 'id' => $feature->get_id()]);
+        $PAGE->set_url($url);
+        $PAGE->set_context(\context_system::instance());
+        $prefix = azure_voice_live::get_provider_moodleform_element_prefix();
+        form::mock_submit([
+            'provider_id_' . live_conversation::class => '-1',
+            $prefix . 'model' => 'gpt-realtime',
+        ]);
+        $form = new form($factory, $url, $feature);
+
+        $this->assertFalse($form->is_validated());
+        $html = $form->render();
+        $this->assertStringContainsString(get_string('azure_live_incompatible_transcription', 'local_mxaimanager'), $html);
+        $document = new \DOMDocument();
+        $document->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        foreach (['model', 'voice'] as $name) {
+            $this->assertStringContainsString(get_string("azure_live_{$name}_help", 'local_mxaimanager'), $xpath->evaluate(
+                "string(//input[@name='{$prefix}{$name}']/ancestor::div[contains(@class, ' fitem')][1]" .
+                "//a[@data-bs-toggle='popover']/@data-bs-content)"
+            ));
+        }
+    }
+
+    private function create_feature_with_override(factory $factory, ?string $settings): \local_mxaimanager\app\ai\feature\entity
+    {
+        $features = $factory->ai()->feature();
+        $feature = $features->entity()
+            ->set_component('local_mxaimanager')
+            ->set_name_identifier('live_conversation')
+            ->set_description_identifier('pluginname');
+        $feature->set_id($features->repository()->insert($feature));
+        $features->action()->repository()->insert($features->action()->entity()
+            ->set_feature_id($feature->get_id())
+            ->set_action_interface(live_conversation::class)
+            ->set_provider_id(-1)
+            ->set_settings_json($settings));
+        return $feature;
     }
 }

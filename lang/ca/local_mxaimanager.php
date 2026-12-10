@@ -71,9 +71,9 @@ $string['azure_live_silence'] = 'Pausa abans de respondre (mil·lisegons)';
 $string['azure_live_inherit'] = 'Utilitza el valor per defecte del proveïdor';
 $string['azure_live_invalid_endpoint'] = 'Introdueix un punt de connexió HTTPS d\'un recurs o d\'una regió d\'Azure, sense camí, port, consulta ni credencials.';
 $string['azure_live_invalid_key'] = 'Introdueix una clau API d\'Azure sense espais ni salts de línia.';
-$string['azure_live_invalid_model'] = 'Selecciona un model compatible.';
+$string['azure_live_invalid_model'] = 'Introdueix un identificador de model vàlid, per exemple gpt-4.1-mini.';
 $string['use_preconfigured_default'] = 'Utilitza el proveïdor per defecte preconfigurat ({$a})';
-$string['azure_live_invalid_voice'] = 'Selecciona una veu compatible.';
+$string['azure_live_invalid_voice'] = 'Introdueix un nom de veu estàndard d’Azure vàlid, per exemple da-DK-ChristelNeural.';
 $string['azure_live_invalid_silence_ms'] = 'Introdueix un nombre enter.';
 
 // Manage Features

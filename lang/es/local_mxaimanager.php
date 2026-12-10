@@ -71,9 +71,9 @@ $string['azure_live_silence'] = 'Pausa antes de responder (milisegundos)';
 $string['azure_live_inherit'] = 'Usar el valor predeterminado del proveedor';
 $string['azure_live_invalid_endpoint'] = 'Introduce un punto de conexión HTTPS de un recurso o de una región de Azure, sin ruta, puerto, consulta ni credenciales.';
 $string['azure_live_invalid_key'] = 'Introduce una clave API de Azure sin espacios ni saltos de línea.';
-$string['azure_live_invalid_model'] = 'Selecciona un modelo compatible.';
+$string['azure_live_invalid_model'] = 'Introduce un ID de modelo válido, por ejemplo, gpt-4.1-mini.';
 $string['use_preconfigured_default'] = 'Usar el proveedor predeterminado preconfigurado ({$a})';
-$string['azure_live_invalid_voice'] = 'Selecciona una voz compatible.';
+$string['azure_live_invalid_voice'] = 'Introduce un nombre de voz estándar de Azure válido, por ejemplo, da-DK-ChristelNeural.';
 $string['azure_live_invalid_silence_ms'] = 'Introduce un número entero.';
 
 // Manage Features

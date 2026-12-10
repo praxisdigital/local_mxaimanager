@@ -71,9 +71,9 @@ $string['azure_live_silence'] = 'Tauko ennen vastausta (millisekunteina)';
 $string['azure_live_inherit'] = 'Käytä palveluntarjoajan oletusarvoa';
 $string['azure_live_invalid_endpoint'] = 'Anna Azure-resurssin tai -alueen HTTPS-päätepiste ilman polkua, porttia, kyselymerkkijonoa tai tunnistetietoja.';
 $string['azure_live_invalid_key'] = 'Anna Azuren API-avain ilman välilyöntejä tai rivinvaihtoja.';
-$string['azure_live_invalid_model'] = 'Valitse tuettu malli.';
+$string['azure_live_invalid_model'] = 'Anna kelvollinen mallitunnus, esimerkiksi gpt-4.1-mini.';
 $string['use_preconfigured_default'] = 'Käytä valmiiksi määritettyä oletuspalveluntarjoajaa ({$a})';
-$string['azure_live_invalid_voice'] = 'Valitse tuettu ääni.';
+$string['azure_live_invalid_voice'] = 'Anna kelvollinen Azuren vakioäänen nimi, esimerkiksi da-DK-ChristelNeural.';
 $string['azure_live_invalid_silence_ms'] = 'Anna kokonaisluku.';
 
 // Manage Features

@@ -71,9 +71,9 @@ $string['azure_live_silence'] = 'Paus före svar (millisekunder)';
 $string['azure_live_inherit'] = 'Använd leverantörens standardvärde';
 $string['azure_live_invalid_endpoint'] = 'Ange en HTTPS-slutpunkt för en Azure-resurs eller Azure-region, utan sökväg, port, frågesträng eller inloggningsuppgifter.';
 $string['azure_live_invalid_key'] = 'Ange en API-nyckel för Azure utan mellanslag eller radbrytningar.';
-$string['azure_live_invalid_model'] = 'Välj en modell som stöds.';
+$string['azure_live_invalid_model'] = 'Ange ett giltigt modell-ID, till exempel gpt-4.1-mini.';
 $string['use_preconfigured_default'] = 'Använd den förkonfigurerade standardleverantören ({$a})';
-$string['azure_live_invalid_voice'] = 'Välj en röst som stöds.';
+$string['azure_live_invalid_voice'] = 'Ange ett giltigt namn på en Azure-standardröst, till exempel da-DK-ChristelNeural.';
 $string['azure_live_invalid_silence_ms'] = 'Ange ett heltal.';
 
 // Manage Features

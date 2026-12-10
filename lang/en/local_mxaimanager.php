@@ -66,14 +66,21 @@ $string['azure_live_endpoint'] = 'Azure resource endpoint';
 $string['azure_live_api_key'] = 'Azure API key';
 $string['azure_live_api_key_help'] = 'Enter the Azure Voice Live resource key. The saved key is visible when editing the provider.';
 $string['azure_live_model'] = 'Live conversation model';
+$string['azure_live_model_help'] = 'Enter a Voice Live model ID, for example gpt-4.1-mini. The model must be available in your Azure region and compatible with the selected transcription model.';
 $string['azure_live_voice'] = 'Live conversation voice';
+$string['azure_live_voice_help'] = 'Enter an Azure standard voice name, for example da-DK-ChristelNeural or da-DK-JeppeNeural. This controls the spoken voice, not the transcription language.';
+$string['azure_live_transcription_model'] = 'Transcription model';
+$string['azure_live_transcription_model_help'] = 'Controls how learner speech is transcribed. Recommended uses MAI Transcribe 2 for GPT Realtime models and Azure Speech for other models.';
+$string['azure_live_transcription_recommended'] = 'Recommended for the conversation model';
+$string['azure_live_invalid_transcription_model'] = 'Select Azure Speech, MAI Transcribe 2, or the recommended option.';
+$string['azure_live_incompatible_transcription'] = 'This conversation model is not compatible with the selected transcription model. Choose a compatible transcription model or the recommended option in the provider settings.';
 $string['azure_live_silence'] = 'Pause before response (milliseconds)';
 $string['azure_live_inherit'] = 'Use provider default';
 $string['azure_live_invalid_endpoint'] = 'Enter an HTTPS Azure resource or regional endpoint without a path, port, query, or credentials.';
 $string['azure_live_invalid_key'] = 'Enter an Azure API key without spaces or line breaks.';
-$string['azure_live_invalid_model'] = 'Select a supported model.';
+$string['azure_live_invalid_model'] = 'Enter a valid model ID, for example gpt-4.1-mini.';
 $string['use_preconfigured_default'] = 'Use preconfigured default ({$a})';
-$string['azure_live_invalid_voice'] = 'Select a supported voice.';
+$string['azure_live_invalid_voice'] = 'Enter a valid Azure standard voice name, for example da-DK-ChristelNeural.';
 $string['azure_live_invalid_silence_ms'] = 'Enter a whole number.';
 
 // Manage Features

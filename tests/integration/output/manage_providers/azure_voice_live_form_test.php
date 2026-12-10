@@ -8,6 +8,7 @@ use local_mxaimanager\app\controller\manage_providers;
 use local_mxaimanager\app\factory;
 use local_mxaimanager\output\manage_providers\form;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -21,6 +22,8 @@ final class azure_voice_live_form_test extends \advanced_testcase {
         string $key,
         string $model = azure_voice_live::DEFAULT_MODEL,
         bool $set_as_default = false,
+        string $transcription_model = '',
+        string $voice = azure_voice_live::DEFAULT_VOICE,
     ): void {
         global $PAGE;
         $this->setAdminUser();
@@ -35,7 +38,8 @@ final class azure_voice_live_form_test extends \advanced_testcase {
             $prefix . 'endpoint' => $endpoint,
             $prefix . 'api_key' => $key,
             $prefix . 'model' => $model,
-            $prefix . 'voice' => azure_voice_live::DEFAULT_VOICE,
+            $prefix . 'voice' => $voice,
+            $prefix . 'transcription_model' => $transcription_model,
             $prefix . 'silence_ms' => (string) azure_voice_live::DEFAULT_SILENCE,
         ]);
     }
@@ -58,10 +62,24 @@ final class azure_voice_live_form_test extends \advanced_testcase {
         $this->assertSame(self::SYNTHETIC_KEY, $data->{$prefix . 'api_key'});
     }
 
-    public function test_selected_model_is_saved_and_used_for_signaling(): void {
+    public static function voice_settings(): array {
+        return [
+            'recommended keeps Azure Speech for GPT-4.1' => ['gpt-4.1-nano', '', 'azure-speech', 'da-DK'],
+            'manual MAI overrides the default' => ['gpt-4.1-nano', 'mai-transcribe-2', 'mai-transcribe-2', 'da'],
+            'recommended uses MAI for GPT Realtime' => ['gpt-realtime', '', 'mai-transcribe-2', 'da'],
+        ];
+    }
+
+    #[DataProvider('voice_settings')]
+    public function test_selected_model_is_saved_and_used_for_signaling(
+        string $model,
+        string $transcription_model,
+        string $expected_transcription,
+        string $expected_language,
+    ): void {
         $this->resetAfterTest();
         $endpoint = 'https://resource.services.ai.azure.com';
-        $model = 'gpt-4.1-nano';
+        $voice = 'da-DK-Christel:DragonHDLatestNeural';
         $offer = "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n";
 
         $curl = $this->createMock(\curl::class);
@@ -69,16 +87,16 @@ final class azure_voice_live_form_test extends \advanced_testcase {
         $factory->method('curl')->willReturn($curl);
         $curl->expects($this->once())->method('post')->with(
             $endpoint . '/voice-live/realtime/calls?api-version=2026-07-15&model=' . $model,
-            $this->callback(static function (array $fields) use ($offer): bool {
+            $this->callback(static function (array $fields) use ($offer, $voice, $expected_transcription, $expected_language): bool {
                 $session = json_decode($fields['session'], true, 512, JSON_THROW_ON_ERROR);
-                return $fields['sdp'] === $offer &&
-                    $session['input_audio_transcription'] === ['model' => 'azure-speech', 'language' => 'da-DK'];
+                return $fields['sdp'] === $offer && $session['voice']['name'] === $voice &&
+                    $session['input_audio_transcription'] === ['model' => $expected_transcription, 'language' => $expected_language];
             }),
         )->willReturn($offer);
         $curl->method('get_info')->willReturn(['http_code' => 201]);
         $curl->method('get_errno')->willReturn(0);
 
-        $this->mock_provider_submission($endpoint, self::SYNTHETIC_KEY, $model, set_as_default: true);
+        $this->mock_provider_submission($endpoint, self::SYNTHETIC_KEY, $model, true, $transcription_model, $voice);
         try {
             (new manage_providers($factory))->action('add');
             $this->fail('Saving the provider should redirect to the provider list.');
@@ -90,6 +108,8 @@ final class azure_voice_live_form_test extends \advanced_testcase {
         $stored = $ai->provider()->repository()->get_by_name(self::NAME);
         $settings = json_decode($stored->get_config_json(), true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame($model, $settings['model']);
+        $this->assertSame($voice, $settings['voice']);
+        $this->assertSame($transcription_model, $settings['transcription_model']);
 
         $feature = $ai->feature()->entity()->set_id(7654323);
         $provider = $ai->feature()->handler($feature)->resolve_live_conversation();
@@ -97,7 +117,19 @@ final class azure_voice_live_form_test extends \advanced_testcase {
         $this->assertSame($offer, $provider->open_live_conversation($offer, 'Speak Danish', '', 1.0));
     }
 
-    public function test_edit_form_displays_the_saved_key_in_a_text_field(): void {
+    public function test_form_rejects_an_incompatible_transcription_model(): void {
+        global $PAGE;
+
+        $this->resetAfterTest();
+        $this->mock_provider_submission('https://resource.services.ai.azure.com', self::SYNTHETIC_KEY, 'gpt-realtime',
+            transcription_model: 'azure-speech');
+        $form = new form(factory::make(), $PAGE->url, show_set_as_default: true);
+
+        $this->assertFalse($form->is_validated());
+        $this->assertStringContainsString(get_string('azure_live_incompatible_transcription', 'local_mxaimanager'), $form->render());
+    }
+
+    public function test_edit_form_displays_the_saved_key_and_voice_settings_help(): void {
         global $PAGE;
         $this->resetAfterTest();
         $this->setAdminUser();
@@ -114,11 +146,17 @@ final class azure_voice_live_form_test extends \advanced_testcase {
             ->set_config_json(json_encode($config, JSON_THROW_ON_ERROR));
         $form = new form(factory::make(), $url, $provider);
         $html = $form->render();
-        $field = azure_voice_live::get_provider_moodleform_element_prefix() . 'api_key';
+        $prefix = azure_voice_live::get_provider_moodleform_element_prefix();
         $input = new \DOMDocument();
         $input->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($input);
-        $this->assertSame(self::SYNTHETIC_KEY, $xpath->evaluate("string(//input[@type='text' and @name='{$field}']/@value)"));
+        $this->assertSame(self::SYNTHETIC_KEY, $xpath->evaluate("string(//input[@type='text' and @name='{$prefix}api_key']/@value)"));
+        foreach (['model', 'voice'] as $name) {
+            $this->assertStringContainsString(get_string("azure_live_{$name}_help", 'local_mxaimanager'), $xpath->evaluate(
+                "string(//input[@name='{$prefix}{$name}']/ancestor::div[contains(@class, ' fitem')][1]" .
+                "//a[@data-bs-toggle='popover']/@data-bs-content)"
+            ));
+        }
     }
 
     public function test_form_requires_an_api_key(): void {
