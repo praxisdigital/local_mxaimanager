@@ -202,6 +202,9 @@ class vector implements \local_mxaimanager\app\vector\interfaces\db_vector
             if (!empty($must_not)) {
                 $body['query']['bool']['must_not'] = $must_not;
             }
+
+            // Apply the same restrictions to vector matches as to query matches.
+            $body['knn']['filter'] = $body['query'];
         }
 
         $response = $this->curl->post(
