@@ -26,4 +26,9 @@ class factory
     {
         return new repository($this->base_factory);
     }
+
+    public function resolver(): resolver
+    {
+        return new resolver($this->base_factory);
+    }
 }

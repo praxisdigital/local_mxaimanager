@@ -8,7 +8,6 @@ defined('MOODLE_INTERNAL') || die();
 
 // @codeCoverageIgnoreEnd
 
-use Exception;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_configuration;
 use local_mxaimanager\app\exceptions\no_provider_instance_configured;
 use local_mxaimanager\app\factory as base_factory;
@@ -71,34 +70,6 @@ class provider_resolver
 
     /**
      * @param string $action_interface
-     * @return int
-     * @throws no_provider_instance_configured
-     */
-    private function get_default_action_provider_id(string $action_interface): int
-    {
-        try {
-            // Get the default action provider.
-            $default_action_provider = $this->base_factory->ai()->default_provider()->repository(
-            )->get_by_action_interface($action_interface);
-            $provider_id = $default_action_provider->get_provider_id();
-            if ($provider_id !== 0) {
-                return $provider_id;
-            }
-            // Older saves could store zero instead of clearing the explicit default.
-        } catch (\dml_missing_record_exception $e) {
-            // No saved default; try the preconfigured fallback.
-        }
-        $fallback = $this->base_factory->ai()->provider()->repository()->get_preconfigured_default($action_interface);
-        if ($fallback !== null) {
-            return $fallback->get_id();
-        }
-        throw new no_provider_instance_configured(
-            "No default provider configured for action interface {$action_interface}", previous: $e ?? null
-        );
-    }
-
-    /**
-     * @param string $action_interface
      * @return array{0: int, 1: array}
      * @throws no_provider_instance_configured
      * @throws invalid_provider_instance_configuration
@@ -110,7 +81,7 @@ class provider_resolver
 
         // If not set, fall back to the configured default provider for the action.
         if (empty($provider_id)) {
-            $provider_id = $this->get_default_action_provider_id($action_interface);
+            $provider_id = $this->base_factory->ai()->default_provider()->resolver()->get_provider_id($action_interface);
             $settings_json = [];
         }
 
