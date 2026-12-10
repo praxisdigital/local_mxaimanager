@@ -11,6 +11,7 @@ defined('MOODLE_INTERNAL') || die();
 use local_mxaimanager\app\ai\provider\message;
 use local_mxaimanager\app\ai\provider\create_transcription_request;
 use local_mxaimanager\app\ai\provider\transcription;
+use local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_configuration;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_response;
 use local_mxaimanager\app\exceptions\no_provider_instance_configured;
@@ -32,6 +33,17 @@ class handler
             $this->feature
         );
         $this->action_handler = $this->base_factory->ai()->feature()->action_handler($base_factory);
+    }
+
+    /** Return null only when neither a feature provider nor a default is configured. */
+    public function resolve_live_conversation(): ?live_conversation
+    {
+        try {
+            [$provider_id, $config] = $this->provider_resolver->get_provider_and_config(live_conversation::class);
+        } catch (no_provider_instance_configured $e) {
+            return null;
+        }
+        return $this->action_handler->resolve_live_conversation($provider_id, $config);
     }
 
     /**

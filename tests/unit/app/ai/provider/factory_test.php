@@ -27,6 +27,7 @@ class factory_test extends \base_testcase
             \local_mxaimanager\app\ai\provider\providers\mistral::class,
             \local_mxaimanager\app\ai\provider\providers\ollama::class,
             \local_mxaimanager\app\ai\provider\providers\elevenlabs::class,
+            \local_mxaimanager\app\ai\provider\providers\azure_voice_live::class,
         ];
 
         foreach ($expected_providers as $provider_class) {
@@ -59,6 +60,7 @@ class factory_test extends \base_testcase
             \local_mxaimanager\app\ai\provider\providers\interfaces\chat_completion::class,
             \local_mxaimanager\app\ai\provider\providers\interfaces\create_embedding::class,
             \local_mxaimanager\app\ai\provider\providers\interfaces\create_audio::class,
+            \local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation::class,
         ];
 
         foreach ($expected_actions as $action_interface) {
@@ -72,6 +74,17 @@ class factory_test extends \base_testcase
             $this->assertIsString($display_name);
             $this->assertNotEmpty($display_name);
         }
+    }
+
+    public function test_live_conversation_provider_registry(): void
+    {
+        $factory = \local_mxaimanager\app\factory::make()->ai()->provider();
+        $this->assertSame(
+            [\local_mxaimanager\app\ai\provider\providers\azure_voice_live::class],
+            $factory->get_providers_supporting_action(
+                \local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation::class
+            )
+        );
     }
 
     public function test_get_providers_supporting_action_create_audio(): void

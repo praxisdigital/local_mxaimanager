@@ -52,6 +52,11 @@ class repository extends \local_mxaimanager\app\repository
         );
     }
 
+    public function clear_by_action_interface(string $action_interface): void
+    {
+        $this->db->delete_records($this->get_table(), ['action_interface' => $action_interface]);
+    }
+
     /**
      * @param int $provider_id
      * @return \local_mxaimanager\app\collection<entity>

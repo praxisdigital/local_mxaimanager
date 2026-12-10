@@ -53,6 +53,20 @@ class repository extends \local_mxaimanager\app\repository
         );
     }
 
+    public function get_preconfigured_default(string $action_interface): ?entity
+    {
+        foreach ($this->get_preconfigured_providers() as $provider) {
+            if (!is_a($provider->get_classname(), $action_interface, true)) {
+                continue;
+            }
+            $config = json_decode($provider->get_config_json(), true, 512, JSON_THROW_ON_ERROR);
+            if (!empty($config['default_unless_explicitly_set'])) {
+                return $provider;
+            }
+        }
+        return null;
+    }
+
     public function get_by_name(string $name): entity
     {
         $preconfigured = $this->get_preconfigured_providers();

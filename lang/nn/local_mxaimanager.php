@@ -61,6 +61,20 @@ $string['elevenlabs_tts_model'] = 'ElevenLabs TTS-modell';
 $string['elevenlabs_tts_model_help'] = 'Modell-id for talesyntese, t.d. <strong>eleven_multilingual_v2</strong> eller <strong>eleven_turbo_v2_5</strong>.';
 $string['elevenlabs_tts_format'] = 'ElevenLabs TTS-utdataformat';
 $string['elevenlabs_tts_format_help'] = 'Utdataformat for speech-API-et, t.d. <strong>mp3_44100_128</strong>. Sjå dokumentasjonen til ElevenLabs for tilgjengelege format.';
+$string['live_conversation'] = 'Samtale i sanntid';
+$string['azure_live_endpoint'] = 'Endepunkt for Azure-ressursen';
+$string['azure_live_api_key'] = 'Azure API-nøkkel';
+$string['azure_live_api_key_help'] = 'Skriv inn nøkkelen til Azure Voice Live-ressursen. Den lagra nøkkelen er synleg når du redigerer leverandøren.';
+$string['azure_live_model'] = 'Modell for samtale i sanntid';
+$string['azure_live_voice'] = 'Stemme for samtale i sanntid';
+$string['azure_live_silence'] = 'Pause før svar (millisekund)';
+$string['azure_live_inherit'] = 'Bruk standardverdien til leverandøren';
+$string['azure_live_invalid_endpoint'] = 'Skriv inn eit HTTPS-endepunkt for ein Azure-ressurs eller -region, utan sti, port, spørjestreng eller påloggingsopplysningar.';
+$string['azure_live_invalid_key'] = 'Skriv inn ein Azure API-nøkkel utan mellomrom eller linjeskift.';
+$string['azure_live_invalid_model'] = 'Vel ein modell som er støtta.';
+$string['use_preconfigured_default'] = 'Bruk den førehandskonfigurerte standardleverandøren ({$a})';
+$string['azure_live_invalid_voice'] = 'Vel ei stemme som er støtta.';
+$string['azure_live_invalid_silence_ms'] = 'Skriv inn eit heiltal.';
 
 // Manage Features
 $string['manage_features:title'] = 'AI-funksjonar';

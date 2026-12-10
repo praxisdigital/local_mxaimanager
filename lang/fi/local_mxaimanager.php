@@ -61,6 +61,20 @@ $string['elevenlabs_tts_model'] = 'ElevenLabs TTS-malli';
 $string['elevenlabs_tts_model_help'] = 'Mallitunnus puhesynteesiin, esim. <strong>eleven_multilingual_v2</strong> tai <strong>eleven_turbo_v2_5</strong>.';
 $string['elevenlabs_tts_format'] = 'ElevenLabs TTS-tulostemuoto';
 $string['elevenlabs_tts_format_help'] = 'Puhe-API:n tulostemuoto, esim. <strong>mp3_44100_128</strong>. Katso saatavilla olevat muodot ElevenLabsin dokumentaatiosta.';
+$string['live_conversation'] = 'Reaaliaikainen keskustelu';
+$string['azure_live_endpoint'] = 'Azure-resurssin päätepiste';
+$string['azure_live_api_key'] = 'Azuren API-avain';
+$string['azure_live_api_key_help'] = 'Anna Azure Voice Live -resurssin avain. Tallennettu avain näkyy, kun muokkaat palveluntarjoajaa.';
+$string['azure_live_model'] = 'Reaaliaikaisen keskustelun malli';
+$string['azure_live_voice'] = 'Reaaliaikaisen keskustelun ääni';
+$string['azure_live_silence'] = 'Tauko ennen vastausta (millisekunteina)';
+$string['azure_live_inherit'] = 'Käytä palveluntarjoajan oletusarvoa';
+$string['azure_live_invalid_endpoint'] = 'Anna Azure-resurssin tai -alueen HTTPS-päätepiste ilman polkua, porttia, kyselymerkkijonoa tai tunnistetietoja.';
+$string['azure_live_invalid_key'] = 'Anna Azuren API-avain ilman välilyöntejä tai rivinvaihtoja.';
+$string['azure_live_invalid_model'] = 'Valitse tuettu malli.';
+$string['use_preconfigured_default'] = 'Käytä valmiiksi määritettyä oletuspalveluntarjoajaa ({$a})';
+$string['azure_live_invalid_voice'] = 'Valitse tuettu ääni.';
+$string['azure_live_invalid_silence_ms'] = 'Anna kokonaisluku.';
 
 // Manage Features
 $string['manage_features:title'] = 'Tekoälyominaisuudet';

@@ -14,6 +14,7 @@ use local_mxaimanager\app\ai\provider\providers\interfaces\create_audio;
 use local_mxaimanager\app\ai\provider\providers\interfaces\create_embedding;
 use local_mxaimanager\app\ai\provider\providers\interfaces\create_image;
 use local_mxaimanager\app\ai\provider\providers\interfaces\create_transcription;
+use local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation;
 use local_mxaimanager\app\ai\provider\transcription;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_configuration;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_response;
@@ -32,6 +33,16 @@ class action_handler
     public function __construct(base_factory $base_factory)
     {
         $this->base_factory = $base_factory;
+    }
+
+    /** Instantiate a live provider without logging any conversation data. */
+    public function resolve_live_conversation(int $provider_id, array $config_json): live_conversation
+    {
+        $handler = $this->get_provider_handler_provider_and_settings_json($provider_id, $config_json);
+        if (!($handler instanceof live_conversation)) {
+            throw new invalid_provider_instance_configuration('Provider does not support live conversation');
+        }
+        return $handler;
     }
 
     /**

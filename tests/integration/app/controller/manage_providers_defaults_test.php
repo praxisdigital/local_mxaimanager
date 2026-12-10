@@ -1,0 +1,79 @@
+<?php
+
+namespace local_mxaimanager\integration\app\controller;
+
+defined('MOODLE_INTERNAL') || die();
+
+use local_mxaimanager\app\ai\provider\providers\azure_voice_live;
+use local_mxaimanager\app\ai\provider\providers\interfaces\chat_completion;
+use local_mxaimanager\app\ai\provider\providers\interfaces\create_embedding;
+use local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation;
+use local_mxaimanager\app\ai\provider\providers\nebius;
+use local_mxaimanager\app\controller\manage_providers;
+use local_mxaimanager\app\factory;
+use local_mxaimanager\output\manage_providers\default_provider_form;
+
+class manage_providers_defaults_test extends \advanced_testcase
+{
+    protected function setUp(): void
+    {
+        global $CFG;
+
+        parent::setUp();
+        $this->resetAfterTest();
+        $CFG->local_mxaimanager_preconfigured_providers = [[
+            'name' => 'Preconfigured Nebius',
+            'classname' => nebius::class,
+            'default_unless_explicitly_set' => true,
+        ]];
+    }
+
+    public function test_saving_live_default_clears_unset_actions_without_pinning_fallback(): void
+    {
+        global $DB;
+
+        $this->setAdminUser();
+        $factory = $this->getMockBuilder(factory::class)->onlyMethods(['output'])->getMock();
+        $factory->method('output')->willReturn($this->createMock(\core_renderer::class));
+        $ai = $factory->ai();
+        $provider = $ai->provider()->entity()
+            ->set_name('Azure Voice Live')
+            ->set_classname(azure_voice_live::class)
+            ->set_timecreated(time())
+            ->set_timemodified(time());
+        $provider_id = $ai->provider()->repository()->insert($provider);
+
+        $defaults = $ai->default_provider()->repository();
+        $defaults->insert($ai->default_provider()->entity()
+            ->set_action_interface(chat_completion::class)
+            ->set_provider_id(-1));
+
+        default_provider_form::mock_submit([
+            live_conversation::class => (string) $provider_id,
+            chat_completion::class => '0',
+            create_embedding::class => '0',
+        ]);
+        (new manage_providers($factory))->action('browse');
+
+        $this->assertSame($provider_id, $defaults->get_by_action_interface(live_conversation::class)->get_provider_id());
+        foreach ([chat_completion::class, create_embedding::class] as $interface) {
+            $this->assertFalse($DB->record_exists($defaults->get_table(), ['action_interface' => $interface]));
+        }
+        $feature = $ai->feature()->entity()->set_id(7654321);
+        [$fallback_id] = $ai->feature()->provider_resolver($factory, $feature)->get_provider_and_config(chat_completion::class);
+        $this->assertSame(-1, $fallback_id);
+    }
+
+    public function test_legacy_zero_default_still_resolves_preconfigured_provider(): void
+    {
+        $factory = factory::make();
+        $ai = $factory->ai();
+        $ai->default_provider()->repository()->insert($ai->default_provider()->entity()
+            ->set_action_interface(chat_completion::class)
+            ->set_provider_id(0));
+
+        $feature = $ai->feature()->entity()->set_id(7654321);
+        [$provider_id] = $ai->feature()->provider_resolver($factory, $feature)->get_provider_and_config(chat_completion::class);
+        $this->assertSame(-1, $provider_id);
+    }
+}

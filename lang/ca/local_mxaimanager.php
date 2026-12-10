@@ -61,6 +61,20 @@ $string['elevenlabs_tts_model'] = 'Model TTS d\'ElevenLabs';
 $string['elevenlabs_tts_model_help'] = 'Identificador del model per a la síntesi de veu, p. ex. <strong>eleven_multilingual_v2</strong> o <strong>eleven_turbo_v2_5</strong>.';
 $string['elevenlabs_tts_format'] = 'Format de sortida TTS d\'ElevenLabs';
 $string['elevenlabs_tts_format_help'] = 'Format de sortida de l\'API de speech, p. ex. <strong>mp3_44100_128</strong>. Consulta la documentació d\'ElevenLabs per veure els formats disponibles.';
+$string['live_conversation'] = 'Conversa en temps real';
+$string['azure_live_endpoint'] = 'Punt de connexió del recurs d\'Azure';
+$string['azure_live_api_key'] = 'Clau API d\'Azure';
+$string['azure_live_api_key_help'] = 'Introdueix la clau del recurs d\'Azure Voice Live. La clau desada és visible quan edites el proveïdor.';
+$string['azure_live_model'] = 'Model de conversa en temps real';
+$string['azure_live_voice'] = 'Veu per a la conversa en temps real';
+$string['azure_live_silence'] = 'Pausa abans de respondre (mil·lisegons)';
+$string['azure_live_inherit'] = 'Utilitza el valor per defecte del proveïdor';
+$string['azure_live_invalid_endpoint'] = 'Introdueix un punt de connexió HTTPS d\'un recurs o d\'una regió d\'Azure, sense camí, port, consulta ni credencials.';
+$string['azure_live_invalid_key'] = 'Introdueix una clau API d\'Azure sense espais ni salts de línia.';
+$string['azure_live_invalid_model'] = 'Selecciona un model compatible.';
+$string['use_preconfigured_default'] = 'Utilitza el proveïdor per defecte preconfigurat ({$a})';
+$string['azure_live_invalid_voice'] = 'Selecciona una veu compatible.';
+$string['azure_live_invalid_silence_ms'] = 'Introdueix un nombre enter.';
 
 // Manage Features
 $string['manage_features:title'] = 'Funcions d\'IA';

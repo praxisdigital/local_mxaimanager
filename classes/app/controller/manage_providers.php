@@ -60,8 +60,8 @@ class manage_providers implements interfaces\view
 
         $default_provider_form = new default_provider_form($this->base_factory, $this->url);
 
-        $default_providers = $this->base_factory->ai()->default_provider()->repository()->get_all();
-        $default_provider_form->load_data($default_providers);
+        $repository = $this->base_factory->ai()->default_provider()->repository();
+        $default_provider_form->load_data($repository->get_all());
 
         if ($default_provider_form->is_cancelled()) {
             redirect($this->url);
@@ -78,11 +78,17 @@ class manage_providers implements interfaces\view
                     continue;
                 }
 
+                $provider_id = (int) $data->$interface;
+                if ($provider_id === 0) {
+                    $repository->clear_by_action_interface($interface);
+                    continue;
+                }
+
                 $default_provider = $this->base_factory->ai()->default_provider()->entity()
                     ->set_action_interface($interface)
-                    ->set_provider_id($data->$interface);
+                    ->set_provider_id($provider_id);
 
-                $this->base_factory->ai()->default_provider()->repository()->insert_or_update($default_provider);
+                $repository->insert_or_update($default_provider);
             }
         }
 
@@ -122,24 +128,7 @@ class manage_providers implements interfaces\view
             /** @var object $data */
             $data = $form->get_submitted_data();
 
-            $provider_config_data = [];
-
-            /** @var provider $provider */
-            $providers = $this->base_factory->ai()->provider()->get_providers();
-            foreach ($providers as $provider => $name) {
-                if ($data->classname !== $provider) {
-                    continue;
-                }
-
-                $prefix = $provider::get_provider_moodleform_element_prefix();
-
-                foreach ($data as $key => $value) {
-                    if (str_starts_with($key, $prefix)) {
-                        $key_without_prefix = str_replace($prefix, '', $key);
-                        $provider_config_data[$key_without_prefix] = $value;
-                    }
-                }
-            }
+            $provider_config_data = $this->get_config_for_save($data);
 
             $time = time();
             $provider = $this->base_factory->ai()->provider()->entity()
@@ -156,6 +145,9 @@ class manage_providers implements interfaces\view
             if ($data->set_as_default) {
                 $actions = $this->base_factory->ai()->provider()->get_actions();
                 foreach ($actions as $interface => $action) {
+                    if (!in_array($interface, class_implements($provider->get_classname()), true)) {
+                        continue;
+                    }
                     $this->base_factory->ai()->default_provider()->repository()->insert_or_update(
                         $this->base_factory->ai()->default_provider()->entity()
                             ->set_action_interface($interface)
@@ -208,24 +200,7 @@ class manage_providers implements interfaces\view
             /** @var object $data */
             $data = $form->get_submitted_data();
 
-            $provider_config_data = [];
-
-            /** @var provider $provider */
-            $providers = $this->base_factory->ai()->provider()->get_providers();
-            foreach ($providers as $provider => $name) {
-                if ($data->classname !== $provider) {
-                    continue;
-                }
-
-                $prefix = $provider::get_provider_moodleform_element_prefix();
-
-                foreach ($data as $key => $value) {
-                    if (str_starts_with($key, $prefix)) {
-                        $key_without_prefix = str_replace($prefix, '', $key);
-                        $provider_config_data[$key_without_prefix] = $value;
-                    }
-                }
-            }
+            $provider_config_data = $this->get_config_for_save($data);
 
             $time = time();
             $provider_entity->set_name($data->name)
@@ -246,6 +221,24 @@ class manage_providers implements interfaces\view
         $output .= $this->base_factory->output()->footer();
 
         return $output;
+    }
+
+    /** Extract only the selected provider's config. */
+    private function get_config_for_save(#[\SensitiveParameter] object $data): array
+    {
+        /** @var class-string<provider> $class */
+        $class = $data->classname;
+        if (!isset($this->base_factory->ai()->provider()->get_providers()[$class])) {
+            throw new \invalid_parameter_exception('Unknown provider type');
+        }
+        $prefix = $class::get_provider_moodleform_element_prefix();
+        $config = [];
+        foreach (get_object_vars($data) as $key => $value) {
+            if (str_starts_with($key, $prefix)) {
+                $config[substr($key, strlen($prefix))] = $value;
+            }
+        }
+        return $config;
     }
 
     public function delete(): string

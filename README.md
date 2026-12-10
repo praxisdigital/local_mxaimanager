@@ -110,7 +110,38 @@ die();
 
 ## Providers
 
-Configure provider instances under the plugin manage providers UI. Built-in types: OpenAI, Mistral, Nebius, Ollama, ElevenLabs.
+Configure provider instances under the plugin manage providers UI. Built-in types: OpenAI, Mistral, Nebius, Ollama, ElevenLabs, Azure Voice Live.
+Leaving an action's default unset lets a provider configured with `default_unless_explicitly_set` supply the default.
+
+### Azure Voice Live
+
+Create an Azure Voice Live provider and enter the HTTPS base URL. Use a resource hostname under
+`.services.ai.azure.com` or `.cognitiveservices.azure.com`, or a regional endpoint such as
+`https://swedencentral.api.cognitive.microsoft.com/`. Do not add a path, query, port, or credentials to the URL.
+
+Enter the required resource key in **Azure API key**. Like other providers, Azure Voice Live stores
+the key unencrypted in the provider configuration and shows the saved value to users who can edit
+the provider. To rotate the key, edit the provider and save a replacement.
+
+The model selector offers `gpt-4.1-mini` (default), `gpt-4.1`, `gpt-4.1-nano`, `gpt-4o`, and `gpt-4o-mini`.
+All five are configured to use Azure Speech transcription (`azure-speech`) with the Danish locale `da-DK`.
+Check [Voice Live model availability for your Azure resource region](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/regions?tabs=voice-live#llm-availability-and-processing-scope)
+and test Danish speech and playback before using a new model with learners.
+The voice defaults to Christel, with Jeppe also available, and the pause defaults to 500 ms.
+A feature can override the model, voice, and pause or inherit the provider instance's values.
+Configure the provider as the feature's live conversation provider or as the default for that action.
+
+Consumers register the `interfaces\live_conversation` action and call
+`$featurehandler->resolve_live_conversation()`. It returns `null` only if no provider is configured;
+otherwise `open_live_conversation($offer, $instructions, $opening, $speed)` returns an SDP answer
+or throws on invalid configuration or signaling failure. The signaling response does not include the
+Azure key. Signaling requests and responses are not written to AI Manager usage logs; Azure handles
+audio and transcription during the live session. Site administrators should assess Azure data processing separately.
+
+If WebRTC signaling fails, look for `Azure Voice Live signaling failed` in the PHP server error log.
+The entry includes the model, failure reason, HTTP status, cURL error number, and Azure error code and request ID
+when available. `http_status=0` means no HTTP status was available. The entry does not include credentials,
+SDP, conversation text, or the raw Azure response.
 
 ### OpenAI
 
@@ -258,9 +289,12 @@ None
 
 ## Change log
 
+See [CHANGELOG.md](CHANGELOG.md) for technical change notes.
+
+* **1.2.0 (2026121000)**
+    - Added the Azure Voice Live provider and live conversation action.
 * **1.1.3 (2026120900)**
   - Elasticsearch nearest-neighbor searches now honor the same inclusion and exclusion filters as regular queries.
-
 * **1.1.2 (2026111100)**
     - Added a configurable Nebius chat output-token limit in provider settings and `$CFG->local_mxaimanager_preconfigured_providers`, defaulting to 32,000 tokens while retaining thinking.
     - Secured provider deletion: login and configuration permissions are checked before deletion, and confirmation requires POST data with a valid session token.

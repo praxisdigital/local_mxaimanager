@@ -38,6 +38,7 @@ class factory
             \local_mxaimanager\app\ai\provider\providers\ollama::class => 'Ollama',
             \local_mxaimanager\app\ai\provider\providers\nebius::class => 'Nebius',
             \local_mxaimanager\app\ai\provider\providers\elevenlabs::class => 'ElevenLabs',
+            \local_mxaimanager\app\ai\provider\providers\azure_voice_live::class => 'Azure Voice Live',
         ];
     }
 
@@ -52,6 +53,7 @@ class factory
             \local_mxaimanager\app\ai\provider\providers\interfaces\create_image::class => 'Image',
             \local_mxaimanager\app\ai\provider\providers\interfaces\create_transcription::class => 'Audio Transcription',
             \local_mxaimanager\app\ai\provider\providers\interfaces\create_audio::class => 'Text-to-Speech',
+            \local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation::class => get_string('live_conversation', 'local_mxaimanager'),
         ];
     }
 

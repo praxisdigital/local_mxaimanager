@@ -21,7 +21,6 @@ use local_mxaimanager\app\ai\feature\provider_resolver;
 use local_mxaimanager\app\ai\provider\entity as provider_entity;
 use local_mxaimanager\app\ai\provider\factory as provider_factory;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_configuration;
-use local_mxaimanager\app\collection;
 use local_mxaimanager\app\factory as base_factory;
 
 class provider_resolver_test extends base_testcase
@@ -459,11 +458,8 @@ class provider_resolver_test extends base_testcase
             ->willReturn($provider_repository_mock);
 
         // Mock preconfigured providers
-        $collection_mock = $this->createMock(collection::class);
-        $collection_mock->method('empty')->willReturn(true);
-        $collection_mock->method('filter')->willReturnSelf();
-        $collection_mock->method('first')->willReturn(null);
-        $provider_repository_mock->expects($this->once())->method('get_all')->willReturn($collection_mock);
+        $provider_repository_mock->expects($this->once())->method('get_preconfigured_default')
+            ->with($action_interface)->willReturn(null);
 
         // Mock feature action not found
         $feature_action_repository_mock->expects($this->once())

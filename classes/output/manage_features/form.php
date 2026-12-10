@@ -86,6 +86,15 @@ class form extends \moodleform
     public function validation($data, $files): array
     {
         $errors = [];
+        $interface = \local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation::class;
+        $providerid = (int) ($data['provider_id_' . $interface] ?? 0);
+        if ($providerid) {
+            $provider = $this->base_factory->ai()->provider()->repository()->get_by_id($providerid);
+            if ($provider->get_classname() === \local_mxaimanager\app\ai\provider\providers\azure_voice_live::class) {
+                $class = \local_mxaimanager\app\ai\provider\providers\azure_voice_live::class;
+                $errors = $class::validate_voice_fields($data, $class::get_provider_moodleform_element_prefix(), true);
+            }
+        }
         return $errors;
     }
 

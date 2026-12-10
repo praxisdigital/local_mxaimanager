@@ -110,7 +110,7 @@ class manage_features implements interfaces\view
 
                 foreach ($data as $key => $value) {
                     if (str_starts_with($key, $prefix)) {
-                        if (empty($value)) {
+                        if ($value === '' || $value === null) {
                             continue; // Skip empty values.
                         }
 

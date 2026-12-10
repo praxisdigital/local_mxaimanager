@@ -61,6 +61,20 @@ $string['elevenlabs_tts_model'] = 'ElevenLabs TTS model';
 $string['elevenlabs_tts_model_help'] = 'Model id for speech synthesis, e.g. <strong>eleven_multilingual_v2</strong> or <strong>eleven_turbo_v2_5</strong>.';
 $string['elevenlabs_tts_format'] = 'ElevenLabs TTS output format';
 $string['elevenlabs_tts_format_help'] = 'Output format for the speech API, e.g. <strong>mp3_44100_128</strong>. See ElevenLabs documentation for available formats.';
+$string['live_conversation'] = 'Live conversation';
+$string['azure_live_endpoint'] = 'Azure resource endpoint';
+$string['azure_live_api_key'] = 'Azure API key';
+$string['azure_live_api_key_help'] = 'Enter the Azure Voice Live resource key. The saved key is visible when editing the provider.';
+$string['azure_live_model'] = 'Live conversation model';
+$string['azure_live_voice'] = 'Live conversation voice';
+$string['azure_live_silence'] = 'Pause before response (milliseconds)';
+$string['azure_live_inherit'] = 'Use provider default';
+$string['azure_live_invalid_endpoint'] = 'Enter an HTTPS Azure resource or regional endpoint without a path, port, query, or credentials.';
+$string['azure_live_invalid_key'] = 'Enter an Azure API key without spaces or line breaks.';
+$string['azure_live_invalid_model'] = 'Select a supported model.';
+$string['use_preconfigured_default'] = 'Use preconfigured default ({$a})';
+$string['azure_live_invalid_voice'] = 'Select a supported voice.';
+$string['azure_live_invalid_silence_ms'] = 'Enter a whole number.';
 
 // Manage Features
 $string['manage_features:title'] = 'AI Features';
