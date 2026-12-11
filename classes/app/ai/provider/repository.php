@@ -151,6 +151,9 @@ class repository extends \local_mxaimanager\app\repository
         if ($entity->get_is_preconfigured()) {
             throw new \coding_exception('Cannot update preconfigured providers.');
         }
+        if ($this->get_by_id($entity->get_id())->get_classname() !== $entity->get_classname()) {
+            throw new \moodle_exception('provider_type_fixed', 'local_mxaimanager');
+        }
         return parent::update($entity);
     }
 
@@ -158,6 +161,11 @@ class repository extends \local_mxaimanager\app\repository
     {
         if ($id < 0) {
             throw new \coding_exception('Cannot delete preconfigured providers.');
+        }
+        $ai = $this->base_factory->ai();
+        if ($this->db->record_exists($ai->default_provider()->repository()->get_table(), ['provider_id' => $id]) ||
+                $this->db->record_exists($ai->feature()->action()->repository()->get_table(), ['provider_id' => $id])) {
+            throw new \moodle_exception('provider_in_use', 'local_mxaimanager');
         }
         return parent::delete($id);
     }

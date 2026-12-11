@@ -109,6 +109,7 @@ $string['supports_audio_transcriptions'] = 'Soporta transcripciones de audio';
 $string['supports_tts'] = 'Soporta Text-to-Speech';
 $string['provider_supports'] = 'Capacidades del proveedor';
 $string['default_action_providers'] = 'Instancias de proveedor de acción por defecto';
+$string['actions_without_default_providers'] = 'Estas acciones no tienen un proveedor predeterminado:';
 $string['here_you_define_default_action_providers'] = 'Aquí defines qué instancias de proveedor se deben usar por defecto para cada acción.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'Has configurado una instancia de proveedor y has establecido la instancia de proveedor por defecto para todas las acciones. ¡Ya estás listo para usar las funciones de IA en tus plugins de IA! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'Aún no has configurado ninguna instancia de proveedor de IA. Añade al menos un proveedor <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">aquí</a>.';

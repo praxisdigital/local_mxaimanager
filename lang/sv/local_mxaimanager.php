@@ -1,5 +1,10 @@
 <?php
 
+$string['provider_in_use'] = 'Leverantören kan inte tas bort medan den är tilldelad. Ändra först de standard- och funktionstilldelningar som använder den.';
+$string['provider_type_fixed'] = 'Leverantörstypen kan inte ändras. Skapa en ny leverantör om du vill använda en annan typ.';
+$string['assigned_provider_unavailable'] = 'Den tilldelade leverantören är inte längre tillgänglig';
+$string['select_replacement_provider'] = 'Välj en tillgänglig leverantör eller använd standardinställningen.';
+
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Maximalt antal utdatatoken';
 $string['nebius_max_tokens_help'] = 'Maximalt antal token per chattsvar, inklusive internt tänkande och det slutliga svaret. Lämna tomt för att använda tilläggets standardvärde (för närvarande 32000) och följa framtida ändringar av standardvärdet. Ange ett positivt heltal för att åsidosätta standardvärdet. Debiteringen baseras på faktisk användning. Välj ett värde som modellen stöder och lämna utrymme för indata i modellens kontextfönster.';
@@ -109,6 +114,7 @@ $string['supports_audio_transcriptions'] = 'Stöder ljudtranskriptioner';
 $string['supports_tts'] = 'Stöder text-till-tal';
 $string['provider_supports'] = 'Leverantörskapaciteter';
 $string['default_action_providers'] = 'Standardåtgärdsleverantörsinstanser';
+$string['actions_without_default_providers'] = 'Följande åtgärder saknar en standardleverantör:';
 $string['here_you_define_default_action_providers'] = 'Här definierar du vilka leverantörsinstanser som ska användas som standard för varje åtgärd.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'Du har konfigurerat en leverantörsinstans och angett standardleverantörsinstansen för alla åtgärder. Du är nu redo att använda AI-funktioner i dina AI-plugins! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'Du har ännu inte konfigurerat några AI-leverantörsinstanser. Lägg till minst en leverantör <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">här</a>.';

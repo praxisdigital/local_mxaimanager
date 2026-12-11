@@ -17,6 +17,16 @@
             <h5>{{#str}}default_action_providers, local_mxaimanager{{/str}}</h5>
             <hr/>
             <p class="text-muted">{{#str}}here_you_define_default_action_providers, local_mxaimanager{{/str}}</p>
+            {{#has_missing_default_providers}}
+                <div class="alert alert-danger">
+                    {{#str}}actions_without_default_providers, local_mxaimanager{{/str}}
+                    <ul class="mb-0 mt-2">
+                        {{#missing_default_actions}}
+                            <li>{{.}}</li>
+                        {{/missing_default_actions}}
+                    </ul>
+                </div>
+            {{/has_missing_default_providers}}
             <div>
                 {{{default_provider_form_html}}}
             </div>

@@ -135,8 +135,11 @@ default for GPT-4.1 and GPT-4o configurations. Refer to the
 for supported combinations. The plugin rejects known incompatible pairs; Azure determines the availability of other model IDs.
 
 The pause defaults to 500 ms. A feature can override the model, voice, and pause or leave them blank to inherit.
-Transcription is configured on the provider instance; **Recommended** follows the effective conversation model.
-Configure the provider as the feature's live conversation provider or as the default for that action.
+You can use Azure Voice Live as the default provider for the action or select it on a feature page.
+Select it explicitly on the feature page to override transcription.
+Choose **Use provider default** to inherit its setting, **Recommended for the conversation model** to select automatically
+even if the provider has an explicit setting, or choose `azure-speech` or `mai-transcribe-2` directly.
+The feature form validates the effective conversation and transcription models together.
 
 Consumers register the `interfaces\live_conversation` action and call
 `$featurehandler->resolve_live_conversation()`. It returns `null` only if no provider is configured;

@@ -51,3 +51,18 @@ Feature: Configure an Azure Voice Live provider
     And I should not see "synthetic-azure-replacement-key"
     When I click on "//tr[.//*[contains(text(), 'Azure regional test')]]//a[contains(@href, 'action=edit')]" "xpath_element"
     Then the field "Azure API key" matches value "synthetic-azure-replacement-key"
+
+  Scenario: Override transcription for an Azure Voice Live feature
+    Given an Azure Voice Live provider and live conversation feature exist
+    And I log in as "admin"
+    And I visit "/local/mxaimanager/view.php?view=manage_features&action=browse"
+    When I click on "//tr[td[normalize-space(.)='Live conversation']]//a[contains(@href, 'action=edit')]" "xpath_element"
+    Then I should not see "Transcription model"
+    When I set the field "Provider Instance" to "Azure live feature provider"
+    Then the field "Transcription model" matches value "Use provider default"
+    When I set the field "Live conversation model" to "gpt-realtime"
+    And I set the field "Transcription model" to "Recommended for the conversation model"
+    And I press "Save changes"
+    And I click on "//tr[td[normalize-space(.)='Live conversation']]//a[contains(@href, 'action=edit')]" "xpath_element"
+    Then the field "Live conversation model" matches value "gpt-realtime"
+    And the field "Transcription model" matches value "Recommended for the conversation model"

@@ -1,5 +1,10 @@
 <?php
 
+$string['provider_in_use'] = 'Leverandøren kan ikke slettes mens den er i bruk. Endre først standard- og funksjonstildelingene som bruker den.';
+$string['provider_type_fixed'] = 'Leverandørtypen kan ikke endres. Opprett en ny leverandør for å bruke en annen type.';
+$string['assigned_provider_unavailable'] = 'Den tildelte leverandøren er ikke lenger tilgjengelig';
+$string['select_replacement_provider'] = 'Velg en tilgjengelig leverandør eller bruk standardinnstillingen.';
+
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Maksimalt antall utdatatokener';
 $string['nebius_max_tokens_help'] = 'Maksimalt antall tokener per chatsvar, inkludert intern tenkning og det endelige svaret. La feltet stå tomt for å bruke programtilleggets standardverdi (for tiden 32000) og følge fremtidige endringer av standardverdien. Angi et positivt heltall for å overstyre standardverdien. Faktureringen er basert på faktisk bruk. Velg en verdi som modellen støtter, og la det være plass til inndata i modellens kontekstvindu.';
@@ -109,6 +114,7 @@ $string['supports_audio_transcriptions'] = 'Støtter lydtranskripsjoner';
 $string['supports_tts'] = 'Støtter tekst-til-tale';
 $string['provider_supports'] = 'Leverandørkapasiteter';
 $string['default_action_providers'] = 'Standard handlingsleverandørinstanser';
+$string['actions_without_default_providers'] = 'Disse handlingene har ingen standardleverandør:';
 $string['here_you_define_default_action_providers'] = 'Her definerer du hvilke leverandørinstanser som skal brukes som standard for hver handling.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'Du har konfigurert en leverandørinstans og satt standard leverandørinstans for alle handlinger. Du er nå klar til å bruke AI-funksjoner i AI-pluginene dine! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'Du har ennå ikke konfigurert noen AI-leverandørinstanser. Legg til minst én leverandør <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">her</a>.';

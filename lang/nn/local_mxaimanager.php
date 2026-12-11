@@ -1,5 +1,10 @@
 <?php
 
+$string['provider_in_use'] = 'Leverandøren kan ikkje slettast medan han er i bruk. Endra først standard- og funksjonstildelingane som brukar han.';
+$string['provider_type_fixed'] = 'Leverandørtypen kan ikkje endrast. Opprett ein ny leverandør for å bruka ein annan type.';
+$string['assigned_provider_unavailable'] = 'Den tildelte leverandøren er ikkje lenger tilgjengeleg';
+$string['select_replacement_provider'] = 'Vel ein tilgjengeleg leverandør eller bruk standardinnstillinga.';
+
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Maksimalt tal på utdatatoken';
 $string['nebius_max_tokens_help'] = 'Maksimalt tal på token per chatsvar, inkludert intern tenking og det endelege svaret. Lat feltet stå tomt for å bruke standardverdien til programtillegget (no 32000) og følgje framtidige endringar av standardverdien. Skriv inn eit positivt heiltal for å overstyre standardverdien. Faktureringa er basert på faktisk bruk. Vel ein verdi som modellen støttar, og la det vere plass til inndata i kontekstvindauget til modellen.';
@@ -109,6 +114,7 @@ $string['supports_audio_transcriptions'] = 'Støttar lydtranskripsjonar';
 $string['supports_tts'] = 'Støttar tekst-til-tale';
 $string['provider_supports'] = 'Leverandørkapasitetar';
 $string['default_action_providers'] = 'Standard handlingsleverandørinstansar';
+$string['actions_without_default_providers'] = 'Desse handlingane har ingen standardleverandør:';
 $string['here_you_define_default_action_providers'] = 'Her definerer du kva leverandørinstansar som skal brukast som standard for kvar handling.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'Du har konfigurert ein leverandørinstans og sett standard leverandørinstans for alle handlingar. Du er no klar til å bruke AI-funksjonar i AI-tillegga dine! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'Du har enno ikkje konfigurert nokon AI-leverandørinstansar. Legg til minst éin leverandør <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">her</a>.';

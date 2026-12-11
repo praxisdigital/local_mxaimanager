@@ -4,6 +4,7 @@ namespace local_mxaimanager\integration\output\manage_providers;
 
 use local_mxaimanager\app\ai\provider\entity;
 use local_mxaimanager\app\ai\provider\providers\azure_voice_live;
+use local_mxaimanager\app\ai\provider\providers\nebius;
 use local_mxaimanager\app\controller\manage_providers;
 use local_mxaimanager\app\factory;
 use local_mxaimanager\output\manage_providers\form;
@@ -150,6 +151,8 @@ final class azure_voice_live_form_test extends \advanced_testcase {
         $input = new \DOMDocument();
         $input->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($input);
+        $this->assertCount(0, $xpath->query("//select[@name='classname' or @name='id_classname']"));
+        $this->assertStringContainsString('Azure Voice Live', $html);
         $this->assertSame(self::SYNTHETIC_KEY, $xpath->evaluate("string(//input[@type='text' and @name='{$prefix}api_key']/@value)"));
         foreach (['model', 'voice'] as $name) {
             $this->assertStringContainsString(get_string("azure_live_{$name}_help", 'local_mxaimanager'), $xpath->evaluate(
@@ -163,6 +166,39 @@ final class azure_voice_live_form_test extends \advanced_testcase {
         $this->resetAfterTest();
         $form = $this->submit_form('https://swedencentral.api.cognitive.microsoft.com/', '');
         $this->assertFalse($form->is_validated());
+    }
+
+    public function test_provider_type_is_immutable_but_settings_can_be_updated(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $factory = factory::make();
+        $repository = $factory->ai()->provider()->repository();
+        $provider = $factory->ai()->provider()->entity()->set_name(self::NAME)->set_classname(azure_voice_live::class)
+            ->set_timecreated(time())->set_timemodified(time());
+        $id = $repository->insert($provider);
+
+        $this->mock_provider_submission('https://resource.services.ai.azure.com', self::SYNTHETIC_KEY);
+        $PAGE->set_url('/local/mxaimanager/view.php', ['view' => 'manage_providers', 'action' => 'edit', 'id' => $id]);
+        $_POST['id'] = $id;
+        unset($_POST['classname']);
+        try {
+            (new manage_providers($factory))->action('edit');
+            $this->fail('Saving editable settings must redirect to the provider list.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('redirecterrordetected', $exception->errorcode);
+        }
+
+        $stored = $repository->get_by_id($id);
+        $this->assertSame(azure_voice_live::class, $stored->get_classname());
+        $this->assertSame('https://resource.services.ai.azure.com', json_decode($stored->get_config_json(), true)['endpoint']);
+        try {
+            $repository->update($stored->set_classname(nebius::class));
+            $this->fail('An existing provider must keep its original type.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('provider_type_fixed', $exception->errorcode);
+        }
+        $this->assertSame(azure_voice_live::class, $repository->get_by_id($id)->get_classname());
     }
 
     public function test_failed_validation_keeps_the_entered_key_in_the_form(): void {

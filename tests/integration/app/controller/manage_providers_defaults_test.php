@@ -6,6 +6,7 @@ defined('MOODLE_INTERNAL') || die();
 
 use local_mxaimanager\app\ai\provider\providers\azure_voice_live;
 use local_mxaimanager\app\ai\provider\providers\interfaces\chat_completion;
+use local_mxaimanager\app\ai\provider\providers\interfaces\create_audio;
 use local_mxaimanager\app\ai\provider\providers\interfaces\create_embedding;
 use local_mxaimanager\app\ai\provider\providers\interfaces\create_image;
 use local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation;
@@ -14,6 +15,7 @@ use local_mxaimanager\app\ai\provider\providers\openai;
 use local_mxaimanager\app\controller\manage_providers;
 use local_mxaimanager\app\factory;
 use local_mxaimanager\output\manage\index;
+use local_mxaimanager\output\manage_providers\browse;
 use local_mxaimanager\output\manage_providers\default_provider_form;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -38,7 +40,27 @@ class manage_providers_defaults_test extends \advanced_testcase
 
         $this->setAdminUser();
         $factory = $this->getMockBuilder(factory::class)->onlyMethods(['output'])->getMock();
-        $factory->method('output')->willReturn($this->createMock(\core_renderer::class));
+        $output = $this->createMock(\core_renderer::class);
+        $output->method('render')->willReturnCallback(static function ($renderable): string {
+            global $PAGE;
+            if (!$renderable instanceof browse) {
+                return '';
+            }
+            $renderer = $PAGE->get_renderer('core');
+            $buffer_level = ob_get_level();
+            try {
+                return $renderer->render_from_template(
+                    $renderable->get_template_name($renderer),
+                    $renderable->export_for_template($renderer),
+                );
+            } finally {
+                // The shared table renderer leaves its output buffer open.
+                while (ob_get_level() > $buffer_level) {
+                    ob_end_clean();
+                }
+            }
+        });
+        $factory->method('output')->willReturn($output);
         $ai = $factory->ai();
         $provider = $ai->provider()->entity()
             ->set_name('Azure Voice Live')
@@ -51,16 +73,28 @@ class manage_providers_defaults_test extends \advanced_testcase
         $defaults->insert($ai->default_provider()->entity()
             ->set_action_interface(chat_completion::class)
             ->set_provider_id(-1));
+        $openai_id = $ai->provider()->repository()->insert($ai->provider()->entity()
+            ->set_name('OpenAI')
+            ->set_classname(openai::class)
+            ->set_timecreated(time())
+            ->set_timemodified(time()));
+        foreach ([create_image::class, create_audio::class] as $interface) {
+            $defaults->insert($ai->default_provider()->entity()
+                ->set_action_interface($interface)
+                ->set_provider_id($openai_id));
+        }
 
         default_provider_form::mock_submit([
             live_conversation::class => (string) $provider_id,
             chat_completion::class => '0',
             create_embedding::class => '0',
+            create_image::class => '0',
         ]);
-        (new manage_providers($factory))->action('browse');
+        $browse_html = (new manage_providers($factory))->action('browse');
 
         $this->assertSame($provider_id, $defaults->get_by_action_interface(live_conversation::class)->get_provider_id());
-        foreach ([chat_completion::class, create_embedding::class] as $interface) {
+        $this->assertSame($openai_id, $defaults->get_by_action_interface(create_audio::class)->get_provider_id());
+        foreach ([chat_completion::class, create_embedding::class, create_image::class] as $interface) {
             $this->assertFalse($DB->record_exists($defaults->get_table(), ['action_interface' => $interface]));
         }
         $feature = $ai->feature()->entity()->set_id(7654321);
@@ -69,6 +103,9 @@ class manage_providers_defaults_test extends \advanced_testcase
 
         [$context, $html] = $this->render_dashboard();
         $actions = $ai->provider()->get_actions();
+        $this->assertStringContainsString('alert alert-danger', $browse_html);
+        $this->assertStringContainsString('<li>' . $actions[create_image::class] . '</li>', $browse_html);
+        $this->assertStringNotContainsString('<li>' . $actions[chat_completion::class] . '</li>', $browse_html);
         $this->assertContains($actions[create_image::class], $context['missing_default_actions']);
         $this->assertNotContains($actions[chat_completion::class], $context['missing_default_actions']);
         $this->assertNotContains($actions[live_conversation::class], $context['missing_default_actions']);
@@ -108,6 +145,28 @@ class manage_providers_defaults_test extends \advanced_testcase
             'missing provider' => [999999],
             'provider does not support live conversation' => [-1],
         ];
+    }
+
+    #[DataProvider('invalid_default_ids')]
+    public function test_invalid_selection_rejects_the_entire_submission(int $provider_id): void
+    {
+        $this->setAdminUser();
+        $factory = $this->getMockBuilder(factory::class)->onlyMethods(['output'])->getMock();
+        $factory->method('output')->willReturn($this->createMock(\core_renderer::class));
+        $ai = $factory->ai();
+        $defaults = $ai->default_provider()->repository();
+        $defaults->insert($ai->default_provider()->entity()
+            ->set_action_interface(chat_completion::class)
+            ->set_provider_id(-1));
+
+        default_provider_form::mock_submit([
+            chat_completion::class => '0',
+            live_conversation::class => (string) $provider_id,
+        ]);
+        (new manage_providers($factory))->action('browse');
+
+        $this->assertSame(-1, $defaults->get_by_action_interface(chat_completion::class)->get_provider_id());
+        $this->assertCount(1, $defaults->get_all()->to_array());
     }
 
     #[DataProvider('invalid_default_ids')]

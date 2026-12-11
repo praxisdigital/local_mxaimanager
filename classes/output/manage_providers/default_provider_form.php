@@ -50,6 +50,35 @@ class default_provider_form extends \moodleform
         $this->add_action_buttons();
     }
 
+    public function validation($data, $files): array
+    {
+        $errors = parent::validation($data, $files);
+        foreach (array_keys($this->base_factory->ai()->provider()->get_actions()) as $interface) {
+            $submitted = $this->_form->getSubmitValue($interface);
+            // QuickForm exports only available options and can silently drop an invalid selection.
+            if ($submitted !== null &&
+                    (!is_scalar($submitted) || (string) $submitted !== ($data[$interface] ?? null))) {
+                $errors[$interface] = get_string('invaliddata', 'error');
+            }
+        }
+        return $errors;
+    }
+
+    /** @return array<string, int> Validated selections, excluding fields that were not submitted. */
+    public function get_selected_provider_ids(): array
+    {
+        $data = $this->get_data();
+        $selections = [];
+        if ($data !== null) {
+            foreach (array_keys($this->base_factory->ai()->provider()->get_actions()) as $interface) {
+                if ($this->_form->getSubmitValue($interface) !== null) {
+                    $selections[$interface] = (int) $data->$interface;
+                }
+            }
+        }
+        return $selections;
+    }
+
     private function add_default_actions(\MoodleQuickForm $mform): void
     {
         $actions = $this->base_factory->ai()->provider()->get_actions();
@@ -66,16 +95,14 @@ class default_provider_form extends \moodleform
                 return $provider->get_name();
             })->to_array();
 
-            if (empty($options)) {
-                $options[0] = get_string('no_available_providers', 'local_mxaimanager');
-            } else {
-                $fallback = $repository->get_preconfigured_default($interface);
-                $unset_label = $fallback === null ? get_string('none') :
-                    get_string('use_preconfigured_default', 'local_mxaimanager', $fallback->get_name());
-                $options = [0 => $unset_label] + $options;
-            }
+            $fallback = $repository->get_preconfigured_default($interface);
+            $unset_label = match (true) {
+                $fallback !== null => get_string('use_preconfigured_default', 'local_mxaimanager', $fallback->get_name()),
+                $options === [] => get_string('no_available_providers', 'local_mxaimanager'),
+                default => get_string('none'),
+            };
 
-            $mform->addElement('select', $interface, $action, $options);
+            $mform->addElement('select', $interface, $action, [0 => $unset_label] + $options);
         }
     }
 }

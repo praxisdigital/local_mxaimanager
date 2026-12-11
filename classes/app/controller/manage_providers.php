@@ -68,28 +68,17 @@ class manage_providers implements interfaces\view
             die();
         }
 
-        if ($default_provider_form->is_submitted() && $default_provider_form->is_validated()) {
-            /** @var object $data */
-            $data = $default_provider_form->get_submitted_data();
-
-            $actions = $this->base_factory->ai()->provider()->get_actions();
-            foreach ($actions as $interface => $action) {
-                if (!isset($data->$interface)) {
-                    continue;
-                }
-
-                $provider_id = (int) $data->$interface;
-                if ($provider_id === 0) {
-                    $repository->clear_by_action_interface($interface);
-                    continue;
-                }
-
-                $default_provider = $this->base_factory->ai()->default_provider()->entity()
-                    ->set_action_interface($interface)
-                    ->set_provider_id($provider_id);
-
-                $repository->insert_or_update($default_provider);
+        foreach ($default_provider_form->get_selected_provider_ids() as $interface => $provider_id) {
+            if ($provider_id === 0) {
+                $repository->clear_by_action_interface($interface);
+                continue;
             }
+
+            $default_provider = $this->base_factory->ai()->default_provider()->entity()
+                ->set_action_interface($interface)
+                ->set_provider_id($provider_id);
+
+            $repository->insert_or_update($default_provider);
         }
 
         $output = $this->base_factory->output()->header();
@@ -128,7 +117,7 @@ class manage_providers implements interfaces\view
             /** @var object $data */
             $data = $form->get_submitted_data();
 
-            $provider_config_data = $this->get_config_for_save($data);
+            $provider_config_data = $this->get_config_for_save($data, $data->classname);
 
             $time = time();
             $provider = $this->base_factory->ai()->provider()->entity()
@@ -200,11 +189,10 @@ class manage_providers implements interfaces\view
             /** @var object $data */
             $data = $form->get_submitted_data();
 
-            $provider_config_data = $this->get_config_for_save($data);
+            $provider_config_data = $this->get_config_for_save($data, $provider_entity->get_classname());
 
             $time = time();
             $provider_entity->set_name($data->name)
-                ->set_classname($data->classname)
                 ->set_config_json(json_encode($provider_config_data, JSON_THROW_ON_ERROR))
                 ->set_timemodified($time);
 
@@ -224,10 +212,9 @@ class manage_providers implements interfaces\view
     }
 
     /** Extract only the selected provider's config. */
-    private function get_config_for_save(#[\SensitiveParameter] object $data): array
+    private function get_config_for_save(#[\SensitiveParameter] object $data, string $class): array
     {
         /** @var class-string<provider> $class */
-        $class = $data->classname;
         if (!isset($this->base_factory->ai()->provider()->get_providers()[$class])) {
             throw new \invalid_parameter_exception('Unknown provider type');
         }
@@ -255,12 +242,6 @@ class manage_providers implements interfaces\view
             require_sesskey();
 
             $this->base_factory->ai()->provider()->repository()->delete($provider_id);
-            $default_providers = $this->base_factory->ai()->default_provider()->repository()->get_all_by_provider_id(
-                $provider_id
-            );
-            foreach ($default_providers as $default_provider) {
-                $this->base_factory->ai()->default_provider()->repository()->delete($default_provider->get_id());
-            }
 
             $this->url->param('action', 'browse');
             redirect($this->url);

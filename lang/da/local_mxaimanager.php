@@ -1,5 +1,10 @@
 <?php
 
+$string['provider_in_use'] = 'Udbyderen kan ikke slettes, mens den er tildelt. Skift først de standard- og funktionstildelinger, der bruger den.';
+$string['provider_type_fixed'] = 'Udbydertypen kan ikke ændres. Opret en ny udbyder for at bruge en anden type.';
+$string['assigned_provider_unavailable'] = 'Den tildelte udbyder er ikke længere tilgængelig';
+$string['select_replacement_provider'] = 'Vælg en tilgængelig udbyder, eller brug standardindstillingen.';
+
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Maksimalt antal outputtokens';
 $string['nebius_max_tokens_help'] = 'Maksimalt antal tokens pr. chatsvar, inklusive intern tænkning og det endelige svar. Lad feltet være tomt for at bruge pluginets standardværdi (i øjeblikket 32000) og følge fremtidige ændringer af standardværdien. Indtast et positivt heltal for at tilsidesætte standardværdien. Der afregnes efter det faktiske forbrug. Vælg en værdi, som modellen understøtter, og sørg for, at der er plads til input i modellens kontekstvindue.';
@@ -116,6 +121,7 @@ $string['supports_audio_transcriptions'] = 'Understøtter Audio Transkriptioner'
 $string['supports_tts'] = 'Understøtter Text-to-Speech';
 $string['provider_supports'] = 'Provider Kapaciteter';
 $string['default_action_providers'] = 'Standard Handling Provider-instanser';
+$string['actions_without_default_providers'] = 'Disse handlinger har ingen standardudbyder:';
 $string['here_you_define_default_action_providers'] = 'Her definerer du, hvilke provider-instanser der skal bruges som standard for hver handling.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'Du har konfigureret en provider-instans og sat standard provider-instansen for alle handlinger. Du er nu klar til at bruge AI-funktioner i dine AI-plugins! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'Du har endnu ikke konfigureret nogen AI provider-instanser. Tilføj venligst mindst én provider <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">her</a>.';

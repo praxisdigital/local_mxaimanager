@@ -109,6 +109,7 @@ $string['supports_audio_transcriptions'] = 'Suporta transcripcions d\'àudio';
 $string['supports_tts'] = 'Suporta Text-to-Speech';
 $string['provider_supports'] = 'Capacitats del proveïdor';
 $string['default_action_providers'] = 'Instàncies de proveïdor d\'acció per defecte';
+$string['actions_without_default_providers'] = 'Aquestes accions no tenen cap proveïdor per defecte:';
 $string['here_you_define_default_action_providers'] = 'Aquí defines quines instàncies de proveïdor s\'han d\'utilitzar per defecte per a cada acció.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'Has configurat una instància de proveïdor i has establert la instància de proveïdor per defecte per a totes les accions. Ara ja estàs a punt per utilitzar les funcions d\'IA als teus connectors d\'IA! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'Encara no has configurat cap instància de proveïdor d\'IA. Afegeix almenys un proveïdor <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">aquí</a>.';

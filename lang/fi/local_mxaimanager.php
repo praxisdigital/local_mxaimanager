@@ -1,5 +1,10 @@
 <?php
 
+$string['provider_in_use'] = 'Palveluntarjoajaa ei voi poistaa, kun se on käytössä. Muuta ensin sitä käyttävät oletus- ja toimintokohtaiset määritykset.';
+$string['provider_type_fixed'] = 'Palveluntarjoajan tyyppiä ei voi muuttaa. Luo uusi palveluntarjoaja, jos haluat käyttää toista tyyppiä.';
+$string['assigned_provider_unavailable'] = 'Määritetty palveluntarjoaja ei ole enää käytettävissä';
+$string['select_replacement_provider'] = 'Valitse käytettävissä oleva palveluntarjoaja tai käytä oletusasetusta.';
+
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Tulostokenien enimmäismäärä';
 $string['nebius_max_tokens_help'] = 'Yhden chat-vastauksen tokenien enimmäismäärä, mukaan lukien sisäinen päättely ja lopullinen vastaus. Jätä tyhjäksi käyttääksesi lisäosan oletusarvoa (tällä hetkellä 32000) ja seurataksesi oletusarvon tulevia muutoksia. Anna positiivinen kokonaisluku ohittaaksesi oletusarvon. Laskutus perustuu todelliseen käyttöön. Valitse mallin tukema arvo ja jätä mallin konteksti-ikkunaan tilaa syötteelle.';
@@ -109,6 +114,7 @@ $string['supports_audio_transcriptions'] = 'Tukee äänilitterointeja';
 $string['supports_tts'] = 'Tukee tekstistä puheeksi -toimintoa';
 $string['provider_supports'] = 'Palveluntarjoajan ominaisuudet';
 $string['default_action_providers'] = 'Toimintojen oletuspalveluntarjoajien instanssit';
+$string['actions_without_default_providers'] = 'Näillä toiminnoilla ei ole oletuspalveluntarjoajaa:';
 $string['here_you_define_default_action_providers'] = 'Tässä määrität, mitä palveluntarjoajien instansseja käytetään oletuksena kullekin toiminnolle.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'Olet määrittänyt palveluntarjoajan instanssin ja asettanut oletuspalveluntarjoajan instanssin kaikille toiminnoille. Olet nyt valmis käyttämään tekoälyominaisuuksia AI-lisäosissasi! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'Et ole vielä määrittänyt yhtään tekoälypalveluntarjoajan instanssia. Lisää vähintään yksi palveluntarjoaja <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">täällä</a>.';

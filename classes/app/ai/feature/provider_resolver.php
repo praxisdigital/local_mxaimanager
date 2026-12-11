@@ -8,6 +8,7 @@ defined('MOODLE_INTERNAL') || die();
 
 // @codeCoverageIgnoreEnd
 
+use local_mxaimanager\app\ai\provider\providers\azure_voice_live;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_configuration;
 use local_mxaimanager\app\exceptions\no_provider_instance_configured;
 use local_mxaimanager\app\factory as base_factory;
@@ -87,8 +88,9 @@ class provider_resolver
 
         // Get the provider config JSON.
         try {
+            $provider = $this->base_factory->ai()->provider()->repository()->get_by_id($provider_id);
             $provider_config_json = json_decode(
-                $this->base_factory->ai()->provider()->repository()->get_by_id($provider_id)->get_config_json(),
+                $provider->get_config_json(),
                 true,
                 512,
                 JSON_THROW_ON_ERROR
@@ -100,7 +102,16 @@ class provider_resolver
                 }
                 // Empty action fields inherit the selected provider instance's settings.
                 $settings_json = array_filter($settings_json ?? [], static fn($value) => $value !== '' && $value !== null);
-                $settings_json = array_intersect_key($settings_json, array_flip(['model', 'voice', 'silence_ms']));
+                if ($provider->get_classname() === azure_voice_live::class) {
+                    $settings_json = array_intersect_key(
+                        $settings_json,
+                        array_flip(['model', 'voice', 'silence_ms', 'transcription_model'])
+                    );
+                    if (isset($settings_json['transcription_model'])) {
+                        $settings_json['transcription_model'] =
+                            azure_voice_live::normalize_transcription_override($settings_json['transcription_model']);
+                    }
+                }
             }
             $config_json = array_merge($provider_config_json, $settings_json ?? []);
 

@@ -1,5 +1,10 @@
 <?php
 
+$string['provider_in_use'] = 'This provider cannot be deleted while it is assigned. Change its default and feature assignments first.';
+$string['provider_type_fixed'] = 'The provider type cannot be changed. Create a new provider to use a different type.';
+$string['assigned_provider_unavailable'] = 'Assigned provider no longer available';
+$string['select_replacement_provider'] = 'Select an available provider or choose the default.';
+
 $string['pluginname'] = 'Moxis AI Manager';
 
 // Manage Providers
@@ -116,6 +121,7 @@ $string['supports_audio_transcriptions'] = 'Supports Audio Transcriptions';
 $string['supports_tts'] = 'Supports Text-to-Speech';
 $string['provider_supports'] = 'Provider Capabilities';
 $string['default_action_providers'] = 'Default Action Provider instances';
+$string['actions_without_default_providers'] = 'These actions have no default provider:';
 $string['here_you_define_default_action_providers'] = 'Here you define which provider instances should be used by default for each action.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'You have configured a provider instance and set the default provider instance for all actions. You are now ready to use AI features in your AI plugins! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'You\'ve not yet configured any AI provider instances. Please add at least one provider <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">here</a>.';

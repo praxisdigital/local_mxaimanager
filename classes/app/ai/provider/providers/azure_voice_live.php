@@ -14,6 +14,7 @@ class azure_voice_live extends provider implements interfaces\live_conversation_
     public const DEFAULT_MODEL = 'gpt-4.1-mini';
     public const DEFAULT_VOICE = 'da-DK-ChristelNeural';
     public const DEFAULT_SILENCE = 500;
+    public const AUTOMATIC_TRANSCRIPTION_OVERRIDE = 'automatic';
     private const TRANSCRIPTION_LANGUAGES = ['azure-speech' => 'da-DK', 'mai-transcribe-2' => 'da'];
     private const MODEL_MAX_LENGTH = 80;
     private const VOICE_MAX_LENGTH = 128;
@@ -144,15 +145,17 @@ class azure_voice_live extends provider implements interfaces\live_conversation_
             $mform->setDefault($prefix . 'model', self::DEFAULT_MODEL);
             $mform->setDefault($prefix . 'voice', self::DEFAULT_VOICE);
             $mform->setDefault($prefix . 'silence_ms', self::DEFAULT_SILENCE);
-            $options = ['' => get_string('azure_live_transcription_recommended', 'local_mxaimanager')];
-            foreach (array_keys(self::TRANSCRIPTION_LANGUAGES) as $model) {
-                $options[$model] = $model;
-            }
-            $mform->addElement('select', $prefix . 'transcription_model',
-                get_string('azure_live_transcription_model', 'local_mxaimanager'), $options);
-            $mform->setDefault($prefix . 'transcription_model', '');
-            $mform->addHelpButton($prefix . 'transcription_model', 'azure_live_transcription_model', 'local_mxaimanager');
         }
+        $options = $override ? ['' => get_string('azure_live_inherit', 'local_mxaimanager')] : [];
+        $options[$override ? self::AUTOMATIC_TRANSCRIPTION_OVERRIDE : ''] =
+            get_string('azure_live_transcription_recommended', 'local_mxaimanager');
+        foreach (array_keys(self::TRANSCRIPTION_LANGUAGES) as $model) {
+            $options[$model] = $model;
+        }
+        $mform->addElement('select', $prefix . 'transcription_model',
+            get_string('azure_live_transcription_model', 'local_mxaimanager'), $options, $attrs);
+        $mform->setDefault($prefix . 'transcription_model', '');
+        $mform->addHelpButton($prefix . 'transcription_model', 'azure_live_transcription_model', 'local_mxaimanager');
     }
 
     public static function moodleform_definition(\MoodleQuickForm $mform, string $element_name_prefix): void
@@ -211,7 +214,13 @@ class azure_voice_live extends provider implements interfaces\live_conversation_
         return $errors;
     }
 
-    /** Validate an action's model override against the provider instance's transcription setting. */
+    /** Translate the feature's explicit automatic choice to the provider's automatic configuration value. */
+    public static function normalize_transcription_override(mixed $transcription): mixed
+    {
+        return $transcription === self::AUTOMATIC_TRANSCRIPTION_OVERRIDE ? '' : $transcription;
+    }
+
+    /** Validate the effective conversation and transcription models for this feature action. */
     public static function validate_action_voice_fields(
         array $data,
         #[\SensitiveParameter] array $provider_config,
@@ -223,10 +232,16 @@ class azure_voice_live extends provider implements interfaces\live_conversation_
         if ($model === '') {
             $model = $provider_config['model'] ?? self::DEFAULT_MODEL;
         }
-        $transcription = $provider_config['transcription_model'] ?? '';
-        if (!isset($errors[$model_field]) && is_string($model) && self::valid_model($model) &&
-                self::valid_transcription_model($transcription) && !self::supports_transcription($model, $transcription)) {
-            $errors[$model_field] = get_string('azure_live_incompatible_transcription', 'local_mxaimanager');
+        $transcription_field = $prefix . 'transcription_model';
+        $override = $data[$transcription_field] ?? '';
+        $transcription = $override === ''
+            ? ($provider_config['transcription_model'] ?? '')
+            : self::normalize_transcription_override($override);
+        if (!self::valid_transcription_model($transcription)) {
+            $errors[$transcription_field] = get_string('azure_live_invalid_transcription_model', 'local_mxaimanager');
+        } else if (!isset($errors[$model_field]) && is_string($model) && self::valid_model($model) &&
+                !self::supports_transcription($model, $transcription)) {
+            $errors[$transcription_field] = get_string('azure_live_incompatible_transcription', 'local_mxaimanager');
         }
         return $errors;
     }

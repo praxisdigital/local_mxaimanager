@@ -19,6 +19,8 @@ class form extends \moodleform
 {
     private base_factory $base_factory;
     private \local_mxaimanager\app\ai\feature\entity $feature;
+    /** @var array<string, array<int, string>> Selectable options, excluding unavailable assignments. */
+    private array $provider_options = [];
 
     public function __construct(
         base_factory $base_factory,
@@ -42,13 +44,15 @@ class form extends \moodleform
         );
 
         foreach ($features_actions as $action) {
-            $mform->setDefault('provider_id_' . $action->get_action_interface(), $action->get_provider_id() ?? 0);
+            $interface = $action->get_action_interface();
+            $providerid = $action->get_provider_id();
+            $mform->setDefault('provider_id_' . $interface, $providerid ?? 0);
 
-            if ($action->get_provider_id() === null) {
-                continue; // No custom settings to load.
+            if (!$providerid || !isset($this->provider_options[$interface][$providerid])) {
+                continue; // No provider settings can be loaded for an unavailable assignment.
             }
 
-            $provider = $this->base_factory->ai()->provider()->repository()->get_by_id($action->get_provider_id());
+            $provider = $this->base_factory->ai()->provider()->repository()->get_by_id($providerid);
 
             /** @var provider $provider_class */
             $provider_class = $provider->get_classname();
@@ -85,7 +89,20 @@ class form extends \moodleform
 
     public function validation($data, $files): array
     {
-        $errors = [];
+        $errors = parent::validation($data, $files);
+        foreach ($this->provider_options as $action_interface => $options) {
+            $field = 'provider_id_' . $action_interface;
+            $submitted = $this->_form->getSubmitValue($field);
+            $selected = $data[$field] ?? null;
+            if (!is_scalar($submitted) || $selected === null || (string) $submitted !== (string) $selected ||
+                    !isset($options[$selected])) {
+                $errors[$field] = get_string('select_replacement_provider', 'local_mxaimanager');
+            }
+        }
+        if ($errors !== []) {
+            return $errors;
+        }
+
         $interface = \local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation::class;
         $providerid = (int) ($data['provider_id_' . $interface] ?? 0);
         if ($providerid) {
@@ -105,9 +122,7 @@ class form extends \moodleform
     ): void {
         $providers = $this->base_factory->ai()->provider()->repository()->get_all()
             ->filter(static function (entity $provider) use ($action) {
-                $implemented_interfaces = class_implements($provider->get_classname());
-
-                return in_array($action->get_action_interface(), $implemented_interfaces, true);
+                return is_a($provider->get_classname(), $action->get_action_interface(), true);
             });
 
         $this->add_provider_id($mform, $action, $providers);
@@ -132,18 +147,21 @@ class form extends \moodleform
             return $provider->get_name();
         })->to_array();
 
-        $options = [];
-        if (empty($provider_options)) {
-            $options[0] = get_string('no_available_providers', 'local_mxaimanager');
-        } else {
-            $options[0] = get_string('default');
+        $interface = $action->get_action_interface();
+        $providerid = $action->get_provider_id();
+        $unavailable = $providerid !== null && $providerid !== 0 && !isset($provider_options[$providerid]);
+        $default_label = $provider_options === [] && !$unavailable
+            ? get_string('no_available_providers', 'local_mxaimanager')
+            : get_string('default');
+        $options = [0 => $default_label] + $provider_options;
+        $this->provider_options[$interface] = $options;
+        if ($unavailable) {
+            $options[$providerid] = get_string('assigned_provider_unavailable', 'local_mxaimanager');
         }
-
-        $options += $provider_options;
 
         $mform->addElement(
             'select',
-            'provider_id_' . $action->get_action_interface(),
+            'provider_id_' . $interface,
             get_string('manage_features:form:provider_id', 'local_mxaimanager'),
             $options
         );
@@ -199,6 +217,10 @@ class form extends \moodleform
                     return (string)$provider->get_id();
                 })->to_array(true);
                 $provider_ids_of_all_providers_except_this_type[] = '0'; // Also hide if 'default' is selected.
+                $providerid = $action->get_provider_id();
+                if ($providerid !== null && !isset($this->provider_options[$action->get_action_interface()][$providerid])) {
+                    $provider_ids_of_all_providers_except_this_type[] = (string) $providerid;
+                }
 
                 $mform->hideIf(
                     $element->getName(),

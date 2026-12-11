@@ -366,10 +366,17 @@ class azure_voice_live_test extends \base_testcase
         $data = [$prefix . 'model' => 'gpt-realtime'];
         $this->assertSame([], azure_voice_live::validate_action_voice_fields($data, []));
         $this->assertArrayHasKey(
-            $prefix . 'model',
+            $prefix . 'transcription_model',
             azure_voice_live::validate_action_voice_fields($data, ['transcription_model' => 'azure-speech'])
         );
         $this->assertSame([], azure_voice_live::validate_action_voice_fields($data, ['transcription_model' => 'mai-transcribe-2']));
+        $this->assertArrayHasKey(
+            $prefix . 'transcription_model',
+            azure_voice_live::validate_action_voice_fields(
+                $data + [$prefix . 'transcription_model' => 'azure-speech'],
+                ['transcription_model' => 'mai-transcribe-2']
+            )
+        );
         $factory = $this->createMock(factory::class);
         $factory->expects($this->never())->method('curl');
         $this->expectException(invalid_provider_instance_configuration::class);

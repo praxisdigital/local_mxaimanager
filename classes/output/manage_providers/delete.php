@@ -31,12 +31,42 @@ class delete implements named_templatable, renderable
 
     public function export_for_template(renderer_base $output): array
     {
-        $provider = $this->base_factory->ai()->provider()->repository()->get_by_id($this->provider_id);
+        $ai = $this->base_factory->ai();
+        $provider = $ai->provider()->repository()->get_by_id($this->provider_id);
+        $action_labels = $ai->provider()->get_actions();
+        $default_actions = [];
+        foreach ($ai->default_provider()->repository()->get_all_by_provider_id($this->provider_id) as $default) {
+            $interface = $default->get_action_interface();
+            $default_actions[] = $action_labels[$interface] ?? $interface;
+        }
+
+        $feature_actions = [];
+        $features = [];
+        $feature_repository = $ai->feature()->repository();
+        foreach ($ai->feature()->action()->repository()->get_all_by_provider_id($this->provider_id) as $action) {
+            $featureid = $action->get_feature_id();
+            if (!isset($features[$featureid])) {
+                $feature = $feature_repository->get_by_id($featureid);
+                $features[$featureid] = [
+                    'name' => get_string($feature->get_name_identifier(), $feature->get_component()),
+                    'url' => (new \moodle_url('/local/mxaimanager/view.php', [
+                        'view' => 'manage_features',
+                        'action' => 'edit',
+                        'id' => $featureid,
+                    ]))->out(false),
+                ];
+            }
+            $interface = $action->get_action_interface();
+            $feature_actions[] = $features[$featureid] + ['action' => $action_labels[$interface] ?? $interface];
+        }
 
         return [
             'providers' => true,
             'id' => $this->provider_id,
             'name' => $provider->get_name(),
+            'in_use' => $default_actions !== [] || $feature_actions !== [],
+            'default_actions' => $default_actions,
+            'feature_actions' => $feature_actions,
             'sesskey' => sesskey(),
             'delete_url' => (new \moodle_url('/local/mxaimanager/view.php', [
                 'view' => 'manage_providers',

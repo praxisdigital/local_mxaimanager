@@ -155,12 +155,70 @@ class live_conversation_test extends \advanced_testcase
         $document = new \DOMDocument();
         $document->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($document);
+        $options = $xpath->query("//select[@name='{$prefix}transcription_model']/option");
+        $values = [];
+        foreach ($options as $option) {
+            $values[] = $option->getAttribute('value');
+        }
+        $this->assertSame(['', azure_voice_live::AUTOMATIC_TRANSCRIPTION_OVERRIDE, 'azure-speech', 'mai-transcribe-2'], $values);
         foreach (['model', 'voice'] as $name) {
             $this->assertStringContainsString(get_string("azure_live_{$name}_help", 'local_mxaimanager'), $xpath->evaluate(
                 "string(//input[@name='{$prefix}{$name}']/ancestor::div[contains(@class, ' fitem')][1]" .
                 "//a[@data-bs-toggle='popover']/@data-bs-content)"
             ));
         }
+    }
+
+    public static function transcription_overrides(): array
+    {
+        return [
+            'inherit provider setting' => ['', 'phi4-mm-realtime', 'azure-speech', 'azure-speech'],
+            'automatic ignores the explicit provider setting' => [
+                azure_voice_live::AUTOMATIC_TRANSCRIPTION_OVERRIDE, 'gpt-realtime', 'azure-speech', '',
+            ],
+            'explicit MAI' => ['mai-transcribe-2', 'gpt-realtime', 'azure-speech', 'mai-transcribe-2'],
+            'explicit Azure Speech' => ['azure-speech', 'phi4-mm-realtime', 'mai-transcribe-2', 'azure-speech'],
+        ];
+    }
+
+    #[DataProvider('transcription_overrides')]
+    public function test_edit_feature_saves_transcription_override(
+        string $submitted,
+        string $model,
+        string $providertranscription,
+        string $expected
+    ): void {
+        global $CFG;
+        $this->setAdminUser();
+        $CFG->local_mxaimanager_preconfigured_providers = [[
+            'name' => 'Azure live', 'classname' => azure_voice_live::class,
+            'endpoint' => 'https://resource.services.ai.azure.com', 'api_key' => 'synthetic-integration-key',
+            'transcription_model' => $providertranscription,
+        ]];
+        $factory = factory::make();
+        $feature = $this->create_feature_with_override($factory, '{"transcription_model":"mai-transcribe-2"}');
+        $features = $factory->ai()->feature();
+        $prefix = azure_voice_live::get_provider_moodleform_element_prefix();
+        form::mock_submit([
+            'id' => $feature->get_id(),
+            'provider_id_' . live_conversation::class => '-1',
+            $prefix . 'model' => $model,
+            $prefix . 'transcription_model' => $submitted,
+        ]);
+        try {
+            (new manage_features($factory))->action('edit');
+            $this->fail('Saving the feature should redirect to the feature list.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('redirecterrordetected', $exception->errorcode);
+        }
+
+        $saved = $features->action()->repository()
+            ->get_by_feature_id_and_action_interface($feature->get_id(), live_conversation::class);
+        $settings = json_decode($saved->get_settings_json(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame($submitted === '' ? null : $submitted, $settings['transcription_model'] ?? null);
+        [, $config] = $features->provider_resolver($factory, $feature)->get_provider_and_config(live_conversation::class);
+        $this->assertSame($expected, $config['transcription_model']);
+        $this->assertInstanceOf(live_conversation::class, $features->handler($feature)->resolve_live_conversation());
     }
 
     private function create_feature_with_override(factory $factory, ?string $settings): \local_mxaimanager\app\ai\feature\entity

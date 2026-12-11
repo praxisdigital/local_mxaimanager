@@ -7,17 +7,32 @@
                         <h5>{{#str}}manage_providers:delete_provider, local_mxaimanager, {{name}}{{/str}}</h5>
                     </div>
                     <div class="modal-body">
-                        {{#str}}manage_providers:delete_confirm, local_mxaimanager{{/str}}
+                        {{#in_use}}
+                            <p>{{#str}}provider_in_use, local_mxaimanager{{/str}}</p>
+                            <ul>
+                                {{#default_actions}}
+                                    <li><a href="{{cancel_url}}">{{#str}}default_action_providers, local_mxaimanager{{/str}}</a>: {{.}}</li>
+                                {{/default_actions}}
+                                {{#feature_actions}}
+                                    <li><a href="{{url}}">{{name}}</a>: {{action}}</li>
+                                {{/feature_actions}}
+                            </ul>
+                        {{/in_use}}
+                        {{^in_use}}
+                            {{#str}}manage_providers:delete_confirm, local_mxaimanager{{/str}}
+                        {{/in_use}}
                     </div>
                     <div class="modal-footer">
-                        <form method="post" action="{{delete_url}}">
-                            <input type="hidden" name="id" value="{{id}}">
-                            <input type="hidden" name="confirmed" value="1">
-                            <input type="hidden" name="sesskey" value="{{sesskey}}">
-                            <button type="submit" class="btn btn-danger">
-                                {{#str}}confirm, core{{/str}}
-                            </button>
-                        </form>
+                        {{^in_use}}
+                            <form method="post" action="{{delete_url}}">
+                                <input type="hidden" name="id" value="{{id}}">
+                                <input type="hidden" name="confirmed" value="1">
+                                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                <button type="submit" class="btn btn-danger">
+                                    {{#str}}confirm, core{{/str}}
+                                </button>
+                            </form>
+                        {{/in_use}}
                         <a href="{{cancel_url}}"
                            class="btn btn-secondary">
                             {{#str}}cancel, core{{/str}}
