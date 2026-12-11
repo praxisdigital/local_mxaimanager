@@ -27,6 +27,7 @@ class manage_providers_defaults_test extends \advanced_testcase
 
         parent::setUp();
         $this->resetAfterTest();
+        $this->preventResetByRollback();
         $CFG->local_mxaimanager_preconfigured_providers = [[
             'name' => 'Preconfigured Nebius',
             'classname' => nebius::class,
@@ -172,11 +173,14 @@ class manage_providers_defaults_test extends \advanced_testcase
     #[DataProvider('invalid_default_ids')]
     public function test_dashboard_warns_when_an_explicit_default_is_invalid(int $provider_id): void
     {
+        global $DB;
         $this->configure_fallbacks_for_all_actions();
         $ai = factory::make()->ai();
-        $ai->default_provider()->repository()->insert($ai->default_provider()->entity()
-            ->set_action_interface(live_conversation::class)
-            ->set_provider_id($provider_id));
+        // Simulate an invalid default saved before repository validation.
+        $DB->insert_record($ai->default_provider()->repository()->get_table(), (object) [
+            'action_interface' => live_conversation::class,
+            'provider_id' => $provider_id,
+        ]);
 
         [$context, $html] = $this->render_dashboard();
 

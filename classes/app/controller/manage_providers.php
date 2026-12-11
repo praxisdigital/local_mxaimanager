@@ -68,18 +68,7 @@ class manage_providers implements interfaces\view
             die();
         }
 
-        foreach ($default_provider_form->get_selected_provider_ids() as $interface => $provider_id) {
-            if ($provider_id === 0) {
-                $repository->clear_by_action_interface($interface);
-                continue;
-            }
-
-            $default_provider = $this->base_factory->ai()->default_provider()->entity()
-                ->set_action_interface($interface)
-                ->set_provider_id($provider_id);
-
-            $repository->insert_or_update($default_provider);
-        }
+        $repository->save_selections($default_provider_form->get_selected_provider_ids());
 
         $output = $this->base_factory->output()->header();
         $output .= $this->base_factory->output()->render(

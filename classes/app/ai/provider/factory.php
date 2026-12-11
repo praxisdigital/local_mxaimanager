@@ -27,6 +27,11 @@ class factory
         return new repository($this->base_factory);
     }
 
+    public function assignment_lock(): assignment_lock
+    {
+        return new assignment_lock($this->base_factory);
+    }
+
     /**
      * @return array<providers\provider, string>
      */

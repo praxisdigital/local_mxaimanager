@@ -14,3 +14,5 @@
 ### Fixed
 
 - Deleting a feature now removes its action assignments. Legacy orphaned assignments no longer block provider deletion.
+- Provider deletion and assignment saves now share a lock so a concurrent save cannot reference a deleted provider.
+- Saving default-provider changes now applies the whole form in one transaction, so a failed assignment does not clear other defaults.

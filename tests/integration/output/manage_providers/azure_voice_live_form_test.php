@@ -79,6 +79,7 @@ final class azure_voice_live_form_test extends \advanced_testcase {
         string $expected_language,
     ): void {
         $this->resetAfterTest();
+        $this->preventResetByRollback();
         $endpoint = 'https://resource.services.ai.azure.com';
         $voice = 'da-DK-Christel:DragonHDLatestNeural';
         $offer = "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n";

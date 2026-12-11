@@ -15,6 +15,7 @@ class repository_test extends \advanced_testcase
     protected function setUp(): void
     {
         $this->resetAfterTest();
+        $this->preventResetByRollback();
 
         $base_factory = base_factory::make();
 

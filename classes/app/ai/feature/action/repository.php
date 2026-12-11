@@ -7,6 +7,8 @@ namespace local_mxaimanager\app\ai\feature\action;
 defined('MOODLE_INTERNAL') || die();
 // @codeCoverageIgnoreEnd
 
+use local_mxaimanager\app\entity as base_entity;
+
 /**
  * @extends \local_mxaimanager\app\repository<entity>
  */
@@ -15,6 +17,18 @@ class repository extends \local_mxaimanager\app\repository
     public function get_table(): string
     {
         return 'local_mxaimanager_feature_actions';
+    }
+
+    public function insert(base_entity $entity): int
+    {
+        return $this->base_factory->ai()->provider()->assignment_lock()
+            ->for_assignment($entity->get_provider_id(), fn() => parent::insert($entity));
+    }
+
+    public function update(base_entity $entity): bool
+    {
+        return $this->base_factory->ai()->provider()->assignment_lock()
+            ->for_assignment($entity->get_provider_id(), fn() => parent::update($entity));
     }
 
     public function get_by_id(int $id): entity

@@ -64,6 +64,7 @@ class live_conversation_test extends \advanced_testcase
     public function test_missing_provider_and_saved_default(): void
     {
         global $CFG;
+        $this->preventResetByRollback();
         $CFG->local_mxaimanager_preconfigured_providers = [];
         $factory = factory::make();
         $feature = $factory->ai()->feature()->entity()->set_id(7654322);

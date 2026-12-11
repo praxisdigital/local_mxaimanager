@@ -25,6 +25,7 @@ class manage_providers_delete_test extends \advanced_testcase
 
         parent::setUp();
         $this->resetAfterTest();
+        $this->preventResetByRollback();
         $this->original_get = $_GET;
         $this->original_post = $_POST;
         $_GET = [];

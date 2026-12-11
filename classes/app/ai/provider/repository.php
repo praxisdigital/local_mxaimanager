@@ -163,10 +163,12 @@ class repository extends \local_mxaimanager\app\repository
             throw new \coding_exception('Cannot delete preconfigured providers.');
         }
         $ai = $this->base_factory->ai();
-        if ($this->db->record_exists($ai->default_provider()->repository()->get_table(), ['provider_id' => $id]) ||
-                $ai->feature()->action()->repository()->get_existing_feature_assignments($id, 1) !== []) {
-            throw new \moodle_exception('provider_in_use', 'local_mxaimanager');
-        }
-        return parent::delete($id);
+        return $ai->provider()->assignment_lock()->synchronized($id, function () use ($ai, $id): bool {
+            if ($this->db->record_exists($ai->default_provider()->repository()->get_table(), ['provider_id' => $id]) ||
+                    $ai->feature()->action()->repository()->get_existing_feature_assignments($id, 1) !== []) {
+                throw new \moodle_exception('provider_in_use', 'local_mxaimanager');
+            }
+            return parent::delete($id);
+        });
     }
 }

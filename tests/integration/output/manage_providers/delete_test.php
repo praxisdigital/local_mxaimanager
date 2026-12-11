@@ -59,6 +59,7 @@ class delete_test extends \advanced_testcase
     {
         global $PAGE;
         $this->resetAfterTest();
+        $this->preventResetByRollback();
         $this->setAdminUser();
         $PAGE->set_context(\core\context\system::instance());
         $PAGE->set_url('/local/mxaimanager/view.php', ['view' => 'manage_providers', 'action' => 'delete']);
@@ -92,6 +93,7 @@ class delete_test extends \advanced_testcase
     {
         global $DB, $PAGE;
         $this->resetAfterTest();
+        $this->preventResetByRollback();
         $this->setAdminUser();
         $PAGE->set_context(\core\context\system::instance());
         $PAGE->set_url('/local/mxaimanager/view.php', ['view' => 'manage_providers', 'action' => 'delete']);

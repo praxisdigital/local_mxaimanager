@@ -25,8 +25,9 @@ final class manage_features_provider_recovery_test extends \advanced_testcase
 
     private function setup_assignment(bool $incompatible): void
     {
-        global $PAGE;
+        global $DB, $PAGE;
         $this->resetAfterTest();
+        $this->preventResetByRollback();
         $this->setAdminUser();
         $this->factory = factory::make();
         $ai = $this->factory->ai();
@@ -38,9 +39,14 @@ final class manage_features_provider_recovery_test extends \advanced_testcase
         $this->assignedid = $incompatible ? $providers->insert($ai->provider()->entity()
             ->set_name('Incompatible')->set_classname(elevenlabs::class)->set_timecreated(time())->set_timemodified(time()))
             : $this->replacementid + 1;
-        $this->actionid = $ai->feature()->action()->repository()->insert($ai->feature()->action()->entity()
+        $action = $ai->feature()->action()->entity()
             ->set_feature_id($this->feature->get_id())->set_action_interface(chat_completion::class)
-            ->set_provider_id($this->assignedid)->set_settings_json('{"chat_model":"Old override"}'));
+            ->set_provider_id($this->assignedid)->set_settings_json('{"chat_model":"Old override"}');
+        $actions = $ai->feature()->action()->repository();
+        $this->actionid = $incompatible
+            ? $actions->insert($action)
+            // Simulate a missing assignment saved before repository validation.
+            : $DB->insert_record($actions->get_table(), (object) $action->to_array());
         $PAGE->set_context(\context_system::instance());
         $PAGE->set_url('/local/mxaimanager/view.php', [
             'view' => 'manage_features',

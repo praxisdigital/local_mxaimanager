@@ -62,6 +62,10 @@ try {
 }
 ```
 
+Registration without an explicit provider ID can run inside a transaction as shown above. To assign a stored provider
+(a positive provider ID) or delete one, call the repository outside any existing transaction. The repository holds
+a provider-specific Moodle lock until its own transaction commits.
+
 ### AI Usage
 
 To use the AI features you've registered, you can use the following code snippet:
