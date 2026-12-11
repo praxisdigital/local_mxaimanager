@@ -10,3 +10,7 @@
 ### Changed
 
 - Azure Voice Live conversation model and Azure standard voice are documented free-text settings. Existing defaults and feature-level inheritance are preserved.
+
+### Fixed
+
+- Deleting a feature now removes its action assignments. Legacy orphaned assignments no longer block provider deletion.

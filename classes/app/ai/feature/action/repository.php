@@ -41,6 +41,11 @@ class repository extends \local_mxaimanager\app\repository
         );
     }
 
+    public function delete_all_by_feature_id(int $feature_id): void
+    {
+        $this->db->delete_records($this->get_table(), ['feature_id' => $feature_id]);
+    }
+
     /**
      * @param string $action_interface
      * @return \local_mxaimanager\app\collection<entity>
@@ -72,6 +77,27 @@ class repository extends \local_mxaimanager\app\repository
                 },
                 $this->db->get_records($this->get_table(), ['provider_id' => $provider_id])
             )
+        );
+    }
+
+    /**
+     * List provider assignments and their feature labels, excluding legacy orphaned actions.
+     *
+     * @param int $provider_id
+     * @param int $limit Maximum rows, or zero to return all.
+     * @return \stdClass[] Records keyed by action ID.
+     */
+    public function get_existing_feature_assignments(int $provider_id, int $limit = 0): array
+    {
+        $feature_table = $this->base_factory->ai()->feature()->repository()->get_table();
+        return $this->db->get_records_sql(
+            "SELECT a.id, a.action_interface, a.feature_id, f.component, f.name_identifier
+               FROM {{$this->get_table()}} a
+               JOIN {{$feature_table}} f ON f.id = a.feature_id
+              WHERE a.provider_id = :providerid",
+            ['providerid' => $provider_id],
+            0,
+            $limit
         );
     }
 

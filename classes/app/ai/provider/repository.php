@@ -164,7 +164,7 @@ class repository extends \local_mxaimanager\app\repository
         }
         $ai = $this->base_factory->ai();
         if ($this->db->record_exists($ai->default_provider()->repository()->get_table(), ['provider_id' => $id]) ||
-                $this->db->record_exists($ai->feature()->action()->repository()->get_table(), ['provider_id' => $id])) {
+                $ai->feature()->action()->repository()->get_existing_feature_assignments($id, 1) !== []) {
             throw new \moodle_exception('provider_in_use', 'local_mxaimanager');
         }
         return parent::delete($id);

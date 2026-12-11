@@ -41,23 +41,16 @@ class delete implements named_templatable, renderable
         }
 
         $feature_actions = [];
-        $features = [];
-        $feature_repository = $ai->feature()->repository();
-        foreach ($ai->feature()->action()->repository()->get_all_by_provider_id($this->provider_id) as $action) {
-            $featureid = $action->get_feature_id();
-            if (!isset($features[$featureid])) {
-                $feature = $feature_repository->get_by_id($featureid);
-                $features[$featureid] = [
-                    'name' => get_string($feature->get_name_identifier(), $feature->get_component()),
-                    'url' => (new \moodle_url('/local/mxaimanager/view.php', [
-                        'view' => 'manage_features',
-                        'action' => 'edit',
-                        'id' => $featureid,
-                    ]))->out(false),
-                ];
-            }
-            $interface = $action->get_action_interface();
-            $feature_actions[] = $features[$featureid] + ['action' => $action_labels[$interface] ?? $interface];
+        foreach ($ai->feature()->action()->repository()->get_existing_feature_assignments($this->provider_id) as $assignment) {
+            $feature_actions[] = [
+                'name' => get_string($assignment->name_identifier, $assignment->component),
+                'url' => (new \moodle_url('/local/mxaimanager/view.php', [
+                    'view' => 'manage_features',
+                    'action' => 'edit',
+                    'id' => $assignment->feature_id,
+                ]))->out(false),
+                'action' => $action_labels[$assignment->action_interface] ?? $assignment->action_interface,
+            ];
         }
 
         return [

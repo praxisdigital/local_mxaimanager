@@ -87,4 +87,38 @@ class delete_test extends \advanced_testcase
         $this->assertCount(1, $xpath->query('//li/a[@href="' . $data['feature_actions'][0]['url'] . '"]'));
         $this->assertCount(1, $xpath->query('//li/a[@href="' . $data['cancel_url'] . '"]'));
     }
+
+    public function test_legacy_orphan_does_not_block_provider_deletion(): void
+    {
+        global $DB, $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $PAGE->set_context(\core\context\system::instance());
+        $PAGE->set_url('/local/mxaimanager/view.php', ['view' => 'manage_providers', 'action' => 'delete']);
+        $factory = new base_factory();
+        $ai = $factory->ai();
+        $providers = $ai->provider()->repository();
+        $providerid = $providers->insert($ai->provider()->entity()->set_name('Provider with orphan')
+            ->set_classname(nebius::class)->set_timecreated(time())->set_timemodified(time()));
+        $features = $ai->feature()->repository();
+        $featureid = $features->insert($ai->feature()->entity()
+            ->set_component('local_mxaimanager')->set_name_identifier('pluginname'));
+        $actions = $ai->feature()->action();
+        $actions->repository()->insert($actions->entity()->set_feature_id($featureid)
+            ->set_action_interface(chat_completion::class)->set_provider_id($providerid));
+        // Simulate older versions that deleted only the feature record.
+        $DB->delete_records($features->get_table(), ['id' => $featureid]);
+
+        $renderer = $PAGE->get_renderer('core');
+        $output = new delete($factory, $providerid);
+        $data = $output->export_for_template($renderer);
+        $this->assertFalse($data['in_use']);
+        $this->assertSame([], $data['feature_actions']);
+        $document = new \DOMDocument();
+        $document->loadHTML($renderer->render($output), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $this->assertCount(1, (new \DOMXPath($document))->query('//button[@type="submit"]'));
+
+        $this->assertTrue($providers->delete($providerid));
+        $this->assertFalse($DB->record_exists($providers->get_table(), ['id' => $providerid]));
+    }
 }

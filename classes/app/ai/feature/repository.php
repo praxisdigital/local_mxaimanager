@@ -24,6 +24,19 @@ class repository extends \local_mxaimanager\app\repository
         );
     }
 
+    public function delete(int $id): bool
+    {
+        $transaction = $this->db->start_delegated_transaction();
+        try {
+            $this->base_factory->ai()->feature()->action()->repository()->delete_all_by_feature_id($id);
+            $deleted = parent::delete($id);
+        } catch (\Throwable $exception) {
+            $transaction->rollback($exception);
+        }
+        $transaction->allow_commit();
+        return $deleted;
+    }
+
     /**
      * @param string $name_identifier
      * @return \local_mxaimanager\app\collection<entity>
