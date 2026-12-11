@@ -1,5 +1,10 @@
 <?php
 
+$string['provider_in_use'] = 'Leverandøren kan ikkje slettast medan han er i bruk. Endra først standard- og funksjonstildelingane som brukar han.';
+$string['provider_type_fixed'] = 'Leverandørtypen kan ikkje endrast. Opprett ein ny leverandør for å bruka ein annan type.';
+$string['assigned_provider_unavailable'] = 'Den tildelte leverandøren er ikkje lenger tilgjengeleg';
+$string['select_replacement_provider'] = 'Vel ein tilgjengeleg leverandør eller bruk standardinnstillinga.';
+
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Maksimalt tal på utdatatoken';
 $string['nebius_max_tokens_help'] = 'Maksimalt tal på token per chatsvar, inkludert intern tenking og det endelege svaret. Lat feltet stå tomt for å bruke standardverdien til programtillegget (no 32000) og følgje framtidige endringar av standardverdien. Skriv inn eit positivt heiltal for å overstyre standardverdien. Faktureringa er basert på faktisk bruk. Vel ein verdi som modellen støttar, og la det vere plass til inndata i kontekstvindauget til modellen.';
@@ -61,6 +66,20 @@ $string['elevenlabs_tts_model'] = 'ElevenLabs TTS-modell';
 $string['elevenlabs_tts_model_help'] = 'Modell-id for talesyntese, t.d. <strong>eleven_multilingual_v2</strong> eller <strong>eleven_turbo_v2_5</strong>.';
 $string['elevenlabs_tts_format'] = 'ElevenLabs TTS-utdataformat';
 $string['elevenlabs_tts_format_help'] = 'Utdataformat for speech-API-et, t.d. <strong>mp3_44100_128</strong>. Sjå dokumentasjonen til ElevenLabs for tilgjengelege format.';
+$string['live_conversation'] = 'Samtale i sanntid';
+$string['azure_live_endpoint'] = 'Endepunkt for Azure-ressursen';
+$string['azure_live_api_key'] = 'Azure API-nøkkel';
+$string['azure_live_api_key_help'] = 'Skriv inn nøkkelen til Azure Voice Live-ressursen. Den lagra nøkkelen er synleg når du redigerer leverandøren.';
+$string['azure_live_model'] = 'Modell for samtale i sanntid';
+$string['azure_live_voice'] = 'Stemme for samtale i sanntid';
+$string['azure_live_silence'] = 'Pause før svar (millisekund)';
+$string['azure_live_inherit'] = 'Bruk standardverdien til leverandøren';
+$string['azure_live_invalid_endpoint'] = 'Skriv inn eit HTTPS-endepunkt for ein Azure-ressurs eller -region, utan sti, port, spørjestreng eller påloggingsopplysningar.';
+$string['azure_live_invalid_key'] = 'Skriv inn ein Azure API-nøkkel utan mellomrom eller linjeskift.';
+$string['azure_live_invalid_model'] = 'Skriv inn ein gyldig modell-ID, til dømes gpt-4.1-mini.';
+$string['use_preconfigured_default'] = 'Bruk den førehandskonfigurerte standardleverandøren ({$a})';
+$string['azure_live_invalid_voice'] = 'Skriv inn eit gyldig namn på ei Azure-standardstemme, til dømes da-DK-ChristelNeural.';
+$string['azure_live_invalid_silence_ms'] = 'Skriv inn eit heiltal.';
 
 // Manage Features
 $string['manage_features:title'] = 'AI-funksjonar';
@@ -95,6 +114,7 @@ $string['supports_audio_transcriptions'] = 'Støttar lydtranskripsjonar';
 $string['supports_tts'] = 'Støttar tekst-til-tale';
 $string['provider_supports'] = 'Leverandørkapasitetar';
 $string['default_action_providers'] = 'Standard handlingsleverandørinstansar';
+$string['actions_without_default_providers'] = 'Desse handlingane har ingen standardleverandør:';
 $string['here_you_define_default_action_providers'] = 'Her definerer du kva leverandørinstansar som skal brukast som standard for kvar handling.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'Du har konfigurert ein leverandørinstans og sett standard leverandørinstans for alle handlingar. Du er no klar til å bruke AI-funksjonar i AI-tillegga dine! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'Du har enno ikkje konfigurert nokon AI-leverandørinstansar. Legg til minst éin leverandør <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">her</a>.';

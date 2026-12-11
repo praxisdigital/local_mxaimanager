@@ -29,13 +29,14 @@ class index implements named_templatable, renderable
 
     public function export_for_template(renderer_base $output): array
     {
-        $no_providers = $this->base_factory->ai()->provider()->repository()->get_all()->empty();
-        $no_default_providers = $this->base_factory->ai()->default_provider()->repository()->get_all()->empty();
+        $ai = $this->base_factory->ai();
+        $missing_default_actions = $ai->default_provider()->resolver()->get_actions_without_default();
 
         return [
             'general' => true,
-            'no_providers' => $no_providers,
-            'no_default_providers' => $no_default_providers
+            'no_providers' => $ai->provider()->repository()->get_all()->empty(),
+            'has_missing_default_providers' => $missing_default_actions !== [],
+            'missing_default_actions' => $missing_default_actions,
         ];
     }
 }

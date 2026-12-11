@@ -38,38 +38,6 @@ class default_provider_form extends \moodleform
             $data[$default_provider->get_action_interface()] = (string)$default_provider->get_provider_id();
         }
 
-        // Fill in defaults from preconfigured providers if not already set.
-        $preconfigured_providers = $this->base_factory->ai()->provider()->repository()->get_all()->filter(
-            static function (\local_mxaimanager\app\ai\provider\entity $provider) {
-                if (!$provider->get_is_preconfigured()) {
-                    return false;
-                }
-
-                $config = json_decode($provider->get_config_json(), true);
-
-                return isset($config['default_unless_explicitly_set']) && $config['default_unless_explicitly_set'];
-            }
-        );
-        foreach ($this->base_factory->ai()->provider()->get_actions() as $interface => $action_name) {
-            if (isset($data[$interface])) {
-                continue;
-            }
-
-            $preconfigured_providers_supporting_action = $preconfigured_providers->filter(
-                static function (\local_mxaimanager\app\ai\provider\entity $provider) use ($interface) {
-                    $classes_implemented = class_implements($provider->get_classname());
-
-                    return in_array($interface, $classes_implemented, true);
-                }
-            );
-
-            if ($preconfigured_providers_supporting_action->empty()) {
-                continue;
-            }
-
-            $data[$interface] = $preconfigured_providers_supporting_action->first()->get_id();
-        }
-
         $this->set_data($data);
     }
 
@@ -84,48 +52,42 @@ class default_provider_form extends \moodleform
 
     public function validation($data, $files): array
     {
-        $errors = [];
-        $actions = $this->base_factory->ai()->provider()->get_actions();
-
-        /** @var string $interface */
-        foreach ($actions as $interface => $action) {
-            if (empty($data[$interface]) || ((int)$data[$interface]) === 0) {
-                $errors[$interface] = get_string('required');
-            }
-
-            $providers_supporting_action = $this->base_factory->ai()->provider()->get_providers_supporting_action(
-                $interface
-            );
-            $configured_providers_supporting_action = $this->base_factory->ai()->provider()->repository(
-            )->get_all_by_classnames($providers_supporting_action);
-
-            $providers_supporting_action_exists = $configured_providers_supporting_action->filter(
-                static function (entity $provider) use ($data, $interface) {
-                    if (!isset($data[$interface])) {
-                        return false;
-                    }
-
-                    return $provider->get_id() === (int)$data[$interface];
-                }
-            )->not_empty();
-
-            if (!$providers_supporting_action_exists) {
-                $errors[$interface] = get_string('required');
+        $errors = parent::validation($data, $files);
+        foreach (array_keys($this->base_factory->ai()->provider()->get_actions()) as $interface) {
+            $submitted = $this->_form->getSubmitValue($interface);
+            // QuickForm exports only available options and can silently drop an invalid selection.
+            if ($submitted !== null &&
+                    (!is_scalar($submitted) || (string) $submitted !== ($data[$interface] ?? null))) {
+                $errors[$interface] = get_string('invaliddata', 'error');
             }
         }
-
         return $errors;
+    }
+
+    /** @return array<string, int> Validated selections, excluding fields that were not submitted. */
+    public function get_selected_provider_ids(): array
+    {
+        $data = $this->get_data();
+        $selections = [];
+        if ($data !== null) {
+            foreach (array_keys($this->base_factory->ai()->provider()->get_actions()) as $interface) {
+                if ($this->_form->getSubmitValue($interface) !== null) {
+                    $selections[$interface] = (int) $data->$interface;
+                }
+            }
+        }
+        return $selections;
     }
 
     private function add_default_actions(\MoodleQuickForm $mform): void
     {
         $actions = $this->base_factory->ai()->provider()->get_actions();
+        $repository = $this->base_factory->ai()->provider()->repository();
         foreach ($actions as $interface => $action) {
             $providers_supporting_action = $this->base_factory->ai()->provider()->get_providers_supporting_action(
                 $interface
             );
-            $configured_providers_supporting_action = $this->base_factory->ai()->provider()->repository(
-            )->get_all_by_classnames($providers_supporting_action);
+            $configured_providers_supporting_action = $repository->get_all_by_classnames($providers_supporting_action);
 
             $options = $configured_providers_supporting_action->to_list(static function (entity $provider) {
                 return $provider->get_id();
@@ -133,13 +95,14 @@ class default_provider_form extends \moodleform
                 return $provider->get_name();
             })->to_array();
 
-            if (empty($options)) {
-                $options[0] = get_string('no_available_providers', 'local_mxaimanager');
-            } else {
-                $options = [0 => get_string('none')] + $options;
-            }
+            $fallback = $repository->get_preconfigured_default($interface);
+            $unset_label = match (true) {
+                $fallback !== null => get_string('use_preconfigured_default', 'local_mxaimanager', $fallback->get_name()),
+                $options === [] => get_string('no_available_providers', 'local_mxaimanager'),
+                default => get_string('none'),
+            };
 
-            $mform->addElement('select', $interface, $action, $options);
+            $mform->addElement('select', $interface, $action, [0 => $unset_label] + $options);
         }
     }
 }

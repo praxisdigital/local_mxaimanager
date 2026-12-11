@@ -46,5 +46,10 @@
             {{/audio}}
             {{#str}}supports_tts, local_mxaimanager{{/str}}
         </li>
+        <li>
+            {{#live_conversation}}<i class="fa fa-square-check"></i>{{/live_conversation}}
+            {{^live_conversation}}<i class="fa fa-square-o"></i>{{/live_conversation}}
+            {{#str}}live_conversation, local_mxaimanager{{/str}}
+        </li>
     </ul>
 </div>

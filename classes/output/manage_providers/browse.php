@@ -37,11 +37,14 @@ class browse implements named_templatable, renderable
     public function export_for_template(renderer_base $output): array
     {
         $table = new table($this->base_factory, $this->url);
+        $missing_default_actions = $this->base_factory->ai()->default_provider()->resolver()->get_actions_without_default();
 
         return [
             'providers' => true,
             'table_html' => $table->get_html(25),
             'default_provider_form_html' => $this->default_provider_form->render(),
+            'has_missing_default_providers' => $missing_default_actions !== [],
+            'missing_default_actions' => $missing_default_actions,
         ];
     }
 }

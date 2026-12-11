@@ -8,6 +8,8 @@ defined('MOODLE_INTERNAL') || die();
 
 // @codeCoverageIgnoreEnd
 
+use local_mxaimanager\app\ai\provider\providers\interfaces\chat_completion;
+use local_mxaimanager\app\ai\provider\providers\interfaces\create_embedding;
 use local_mxaimanager\app\factory as base_factory;
 
 class repository_test extends \advanced_testcase
@@ -147,5 +149,26 @@ class repository_test extends \advanced_testcase
         $all_features = $repository->get_all();
 
         $this->assertCount(2, $all_features);
+    }
+
+    public function test_delete_removes_only_the_selected_features_actions(): void
+    {
+        $features = base_factory::make()->ai()->feature();
+        $repository = $features->repository();
+        $actions = $features->action()->repository();
+        $deleted = $repository->insert($features->entity()->set_component('mod_test')->set_name_identifier('deleted'));
+        $retained = $repository->insert($features->entity()->set_component('mod_test')->set_name_identifier('retained'));
+
+        foreach ([chat_completion::class, create_embedding::class] as $interface) {
+            $actions->insert($features->action()->entity()->set_feature_id($deleted)->set_action_interface($interface));
+        }
+        $retainedaction = $actions->insert($features->action()->entity()->set_feature_id($retained)
+            ->set_action_interface(chat_completion::class));
+
+        $this->assertTrue($repository->delete($deleted));
+        $this->assertCount(1, $repository->get_all());
+        $this->assertSame($retained, $repository->get_by_id($retained)->get_id());
+        $this->assertCount(0, $actions->get_all_by_feature_id($deleted));
+        $this->assertSame($retained, $actions->get_by_id($retainedaction)->get_feature_id());
     }
 }

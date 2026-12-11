@@ -62,6 +62,11 @@ class form_provider_supports implements named_templatable, renderable
                 $implemented_classes,
                 true
             ),
+            'live_conversation' => in_array(
+                \local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation::class,
+                $implemented_classes,
+                true
+            ),
         ];
     }
 }

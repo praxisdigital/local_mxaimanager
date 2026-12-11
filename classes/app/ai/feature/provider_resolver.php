@@ -8,7 +8,7 @@ defined('MOODLE_INTERNAL') || die();
 
 // @codeCoverageIgnoreEnd
 
-use Exception;
+use local_mxaimanager\app\ai\provider\providers\azure_voice_live;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_configuration;
 use local_mxaimanager\app\exceptions\no_provider_instance_configured;
 use local_mxaimanager\app\factory as base_factory;
@@ -37,55 +37,36 @@ class provider_resolver
 
             // Attempt to get the provider & settings from the feature action.
             if ($feature_action->get_provider_id() !== null) {
-                $json = empty($feature_action->get_settings_json()) ? null : json_decode(
-                    $feature_action->get_settings_json(),
+                if ($action_interface === \local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation::class &&
+                        $feature_action->get_provider_id() === 0) {
+                    throw new invalid_provider_instance_configuration('Invalid live conversation provider ID');
+                }
+                $rawsettings = $feature_action->get_settings_json();
+                $islive = $action_interface === \local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation::class;
+                $json = ($islive ? $rawsettings === null || $rawsettings === '' : empty($rawsettings)) ? null : json_decode(
+                    $rawsettings,
                     true,
                     512,
                     JSON_THROW_ON_ERROR
                 );
+                if ($islive && $rawsettings !== null && $rawsettings !== '' && !is_array($json)) {
+                    throw new invalid_provider_instance_configuration('Invalid live conversation action settings');
+                }
 
                 return [
                     $feature_action->get_provider_id(),
                     $json
                 ];
             }
-        } catch (\dml_missing_record_exception|\JsonException) {
-            // No feature action or invalid JSON, return nulls.
+        } catch (\JsonException $e) {
+            if ($action_interface === \local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation::class) {
+                throw new invalid_provider_instance_configuration('Invalid live conversation action settings', previous: $e);
+            }
+        } catch (\dml_missing_record_exception $e) {
+            // No feature action, fall back to the default.
         }
 
         return [null, null];
-    }
-
-    /**
-     * @param string $action_interface
-     * @return int
-     * @throws no_provider_instance_configured
-     */
-    private function get_default_action_provider_id(string $action_interface): int
-    {
-        try {
-            // Get the default action provider.
-            $default_action_provider = $this->base_factory->ai()->default_provider()->repository(
-            )->get_by_action_interface($action_interface);
-            return $default_action_provider->get_provider_id();
-        } catch (\dml_missing_record_exception $e) {
-            // Check for preconfigured default providers.
-            $preconfigured_providers = $this->base_factory->ai()->provider()->repository()->get_all()->filter(static function (\local_mxaimanager\app\ai\provider\entity $provider) use ($action_interface) {
-                if (!$provider->get_is_preconfigured()) {
-                    return false;
-                }
-                $config = json_decode($provider->get_config_json(), true, 512, JSON_THROW_ON_ERROR);
-                $supports = in_array($action_interface, class_implements($provider->get_classname()), true);
-                $is_default = isset($config['default_unless_explicitly_set']) && $config['default_unless_explicitly_set'];
-                return $supports && $is_default;
-            });
-            if (!$preconfigured_providers->empty()) {
-                return $preconfigured_providers->first()->get_id();
-            }
-            throw new no_provider_instance_configured(
-                "No default provider configured for action interface {$action_interface}", previous: $e
-            );
-        }
     }
 
     /**
@@ -101,19 +82,37 @@ class provider_resolver
 
         // If not set, fall back to the configured default provider for the action.
         if (empty($provider_id)) {
-            $provider_id = $this->get_default_action_provider_id($action_interface);
+            $provider_id = $this->base_factory->ai()->default_provider()->resolver()->get_provider_id($action_interface);
             $settings_json = [];
         }
 
         // Get the provider config JSON.
         try {
+            $provider = $this->base_factory->ai()->provider()->repository()->get_by_id($provider_id);
             $provider_config_json = json_decode(
-                $this->base_factory->ai()->provider()->repository()->get_by_id($provider_id)->get_config_json(),
+                $provider->get_config_json(),
                 true,
                 512,
                 JSON_THROW_ON_ERROR
             );
 
+            if ($action_interface === \local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation::class) {
+                if ($settings_json !== null && !is_array($settings_json)) {
+                    throw new invalid_provider_instance_configuration('Invalid live conversation action settings');
+                }
+                // Empty action fields inherit the selected provider instance's settings.
+                $settings_json = array_filter($settings_json ?? [], static fn($value) => $value !== '' && $value !== null);
+                if ($provider->get_classname() === azure_voice_live::class) {
+                    $settings_json = array_intersect_key(
+                        $settings_json,
+                        array_flip(['model', 'voice', 'silence_ms', 'transcription_model'])
+                    );
+                    if (isset($settings_json['transcription_model'])) {
+                        $settings_json['transcription_model'] =
+                            azure_voice_live::normalize_transcription_override($settings_json['transcription_model']);
+                    }
+                }
+            }
             $config_json = array_merge($provider_config_json, $settings_json ?? []);
 
             return [$provider_id, $config_json];

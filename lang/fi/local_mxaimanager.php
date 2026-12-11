@@ -1,5 +1,10 @@
 <?php
 
+$string['provider_in_use'] = 'Palveluntarjoajaa ei voi poistaa, kun se on käytössä. Muuta ensin sitä käyttävät oletus- ja toimintokohtaiset määritykset.';
+$string['provider_type_fixed'] = 'Palveluntarjoajan tyyppiä ei voi muuttaa. Luo uusi palveluntarjoaja, jos haluat käyttää toista tyyppiä.';
+$string['assigned_provider_unavailable'] = 'Määritetty palveluntarjoaja ei ole enää käytettävissä';
+$string['select_replacement_provider'] = 'Valitse käytettävissä oleva palveluntarjoaja tai käytä oletusasetusta.';
+
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Tulostokenien enimmäismäärä';
 $string['nebius_max_tokens_help'] = 'Yhden chat-vastauksen tokenien enimmäismäärä, mukaan lukien sisäinen päättely ja lopullinen vastaus. Jätä tyhjäksi käyttääksesi lisäosan oletusarvoa (tällä hetkellä 32000) ja seurataksesi oletusarvon tulevia muutoksia. Anna positiivinen kokonaisluku ohittaaksesi oletusarvon. Laskutus perustuu todelliseen käyttöön. Valitse mallin tukema arvo ja jätä mallin konteksti-ikkunaan tilaa syötteelle.';
@@ -61,6 +66,20 @@ $string['elevenlabs_tts_model'] = 'ElevenLabs TTS-malli';
 $string['elevenlabs_tts_model_help'] = 'Mallitunnus puhesynteesiin, esim. <strong>eleven_multilingual_v2</strong> tai <strong>eleven_turbo_v2_5</strong>.';
 $string['elevenlabs_tts_format'] = 'ElevenLabs TTS-tulostemuoto';
 $string['elevenlabs_tts_format_help'] = 'Puhe-API:n tulostemuoto, esim. <strong>mp3_44100_128</strong>. Katso saatavilla olevat muodot ElevenLabsin dokumentaatiosta.';
+$string['live_conversation'] = 'Reaaliaikainen keskustelu';
+$string['azure_live_endpoint'] = 'Azure-resurssin päätepiste';
+$string['azure_live_api_key'] = 'Azuren API-avain';
+$string['azure_live_api_key_help'] = 'Anna Azure Voice Live -resurssin avain. Tallennettu avain näkyy, kun muokkaat palveluntarjoajaa.';
+$string['azure_live_model'] = 'Reaaliaikaisen keskustelun malli';
+$string['azure_live_voice'] = 'Reaaliaikaisen keskustelun ääni';
+$string['azure_live_silence'] = 'Tauko ennen vastausta (millisekunteina)';
+$string['azure_live_inherit'] = 'Käytä palveluntarjoajan oletusarvoa';
+$string['azure_live_invalid_endpoint'] = 'Anna Azure-resurssin tai -alueen HTTPS-päätepiste ilman polkua, porttia, kyselymerkkijonoa tai tunnistetietoja.';
+$string['azure_live_invalid_key'] = 'Anna Azuren API-avain ilman välilyöntejä tai rivinvaihtoja.';
+$string['azure_live_invalid_model'] = 'Anna kelvollinen mallitunnus, esimerkiksi gpt-4.1-mini.';
+$string['use_preconfigured_default'] = 'Käytä valmiiksi määritettyä oletuspalveluntarjoajaa ({$a})';
+$string['azure_live_invalid_voice'] = 'Anna kelvollinen Azuren vakioäänen nimi, esimerkiksi da-DK-ChristelNeural.';
+$string['azure_live_invalid_silence_ms'] = 'Anna kokonaisluku.';
 
 // Manage Features
 $string['manage_features:title'] = 'Tekoälyominaisuudet';
@@ -95,6 +114,7 @@ $string['supports_audio_transcriptions'] = 'Tukee äänilitterointeja';
 $string['supports_tts'] = 'Tukee tekstistä puheeksi -toimintoa';
 $string['provider_supports'] = 'Palveluntarjoajan ominaisuudet';
 $string['default_action_providers'] = 'Toimintojen oletuspalveluntarjoajien instanssit';
+$string['actions_without_default_providers'] = 'Näillä toiminnoilla ei ole oletuspalveluntarjoajaa:';
 $string['here_you_define_default_action_providers'] = 'Tässä määrität, mitä palveluntarjoajien instansseja käytetään oletuksena kullekin toiminnolle.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'Olet määrittänyt palveluntarjoajan instanssin ja asettanut oletuspalveluntarjoajan instanssin kaikille toiminnoille. Olet nyt valmis käyttämään tekoälyominaisuuksia AI-lisäosissasi! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'Et ole vielä määrittänyt yhtään tekoälypalveluntarjoajan instanssia. Lisää vähintään yksi palveluntarjoaja <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">täällä</a>.';

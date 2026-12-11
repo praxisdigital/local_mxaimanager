@@ -21,11 +21,18 @@ use local_mxaimanager\app\ai\feature\provider_resolver;
 use local_mxaimanager\app\ai\provider\entity as provider_entity;
 use local_mxaimanager\app\ai\provider\factory as provider_factory;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_configuration;
-use local_mxaimanager\app\collection;
 use local_mxaimanager\app\factory as base_factory;
 
 class provider_resolver_test extends base_testcase
 {
+    private function mock_default_provider_factory(base_factory $base_factory): default_provider_factory
+    {
+        return $this->getMockBuilder(default_provider_factory::class)
+            ->setConstructorArgs([$base_factory])
+            ->onlyMethods(['repository'])
+            ->getMock();
+    }
+
     public function test_get_provider_and_config_feature_action_with_provider_and_settings(): void
     {
         $action_interface = 'chat_completion';
@@ -229,7 +236,7 @@ class provider_resolver_test extends base_testcase
         $feature_action_repository_mock = $this->createMock(\local_mxaimanager\app\ai\feature\action\repository::class);
         $provider_factory_mock = $this->createMock(provider_factory::class);
         $provider_repository_mock = $this->createMock(\local_mxaimanager\app\ai\provider\repository::class);
-        $default_provider_factory_mock = $this->createMock(default_provider_factory::class);
+        $default_provider_factory_mock = $this->mock_default_provider_factory($base_factory_mock);
         $default_provider_repository_mock = $this->createMock(
             \local_mxaimanager\app\ai\default_provider\repository::class
         );
@@ -330,7 +337,7 @@ class provider_resolver_test extends base_testcase
         $feature_action_repository_mock = $this->createMock(\local_mxaimanager\app\ai\feature\action\repository::class);
         $provider_factory_mock = $this->createMock(provider_factory::class);
         $provider_repository_mock = $this->createMock(\local_mxaimanager\app\ai\provider\repository::class);
-        $default_provider_factory_mock = $this->createMock(default_provider_factory::class);
+        $default_provider_factory_mock = $this->mock_default_provider_factory($base_factory_mock);
         $default_provider_repository_mock = $this->createMock(
             \local_mxaimanager\app\ai\default_provider\repository::class
         );
@@ -413,7 +420,7 @@ class provider_resolver_test extends base_testcase
         $feature_factory_mock = $this->createMock(feature_factory::class);
         $feature_action_factory_mock = $this->createMock(feature_action_factory::class);
         $feature_action_repository_mock = $this->createMock(\local_mxaimanager\app\ai\feature\action\repository::class);
-        $default_provider_factory_mock = $this->createMock(default_provider_factory::class);
+        $default_provider_factory_mock = $this->mock_default_provider_factory($base_factory_mock);
         $provider_factory_mock = $this->createMock(provider_factory::class);
         $default_provider_repository_mock = $this->createMock(
             \local_mxaimanager\app\ai\default_provider\repository::class
@@ -459,11 +466,8 @@ class provider_resolver_test extends base_testcase
             ->willReturn($provider_repository_mock);
 
         // Mock preconfigured providers
-        $collection_mock = $this->createMock(collection::class);
-        $collection_mock->method('empty')->willReturn(true);
-        $collection_mock->method('filter')->willReturnSelf();
-        $collection_mock->method('first')->willReturn(null);
-        $provider_repository_mock->expects($this->once())->method('get_all')->willReturn($collection_mock);
+        $provider_repository_mock->expects($this->once())->method('get_preconfigured_default')
+            ->with($action_interface)->willReturn(null);
 
         // Mock feature action not found
         $feature_action_repository_mock->expects($this->once())
@@ -513,7 +517,7 @@ class provider_resolver_test extends base_testcase
         $feature_action_repository_mock = $this->createMock(\local_mxaimanager\app\ai\feature\action\repository::class);
         $provider_factory_mock = $this->createMock(provider_factory::class);
         $provider_repository_mock = $this->createMock(\local_mxaimanager\app\ai\provider\repository::class);
-        $default_provider_factory_mock = $this->createMock(default_provider_factory::class);
+        $default_provider_factory_mock = $this->mock_default_provider_factory($base_factory_mock);
         $default_provider_repository_mock = $this->createMock(
             \local_mxaimanager\app\ai\default_provider\repository::class
         );
@@ -604,7 +608,7 @@ class provider_resolver_test extends base_testcase
         $feature_action_repository_mock = $this->createMock(\local_mxaimanager\app\ai\feature\action\repository::class);
         $provider_factory_mock = $this->createMock(provider_factory::class);
         $provider_repository_mock = $this->createMock(\local_mxaimanager\app\ai\provider\repository::class);
-        $default_provider_factory_mock = $this->createMock(default_provider_factory::class);
+        $default_provider_factory_mock = $this->mock_default_provider_factory($base_factory_mock);
         $default_provider_repository_mock = $this->createMock(
             \local_mxaimanager\app\ai\default_provider\repository::class
         );

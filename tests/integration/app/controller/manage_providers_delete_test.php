@@ -25,6 +25,7 @@ class manage_providers_delete_test extends \advanced_testcase
 
         parent::setUp();
         $this->resetAfterTest();
+        $this->preventResetByRollback();
         $this->original_get = $_GET;
         $this->original_post = $_POST;
         $_GET = [];
@@ -168,7 +169,7 @@ class manage_providers_delete_test extends \advanced_testcase
         $this->assert_provider_and_defaults_exist();
     }
 
-    public function test_authorised_post_with_valid_token_deletes_provider_and_its_defaults_only(): void
+    public function test_authorised_post_with_valid_token_deletes_unassigned_provider_only(): void
     {
         global $DB;
 
@@ -179,11 +180,8 @@ class manage_providers_delete_test extends \advanced_testcase
             ->set_timecreated(time())
             ->set_timemodified(time());
         $other_id = $this->factory->ai()->provider()->repository()->insert($other);
-        $other_default = $this->factory->ai()->default_provider()->entity()
-            ->set_action_interface('other_action')
-            ->set_provider_id($other_id);
-        $other_default_id = $this->factory->ai()->default_provider()->repository()->insert($other_default);
         $this->request(true, sesskey());
+        $_POST['id'] = $other_id;
 
         try {
             (new manage_providers($this->factory))->action('delete');
@@ -192,15 +190,47 @@ class manage_providers_delete_test extends \advanced_testcase
             $this->assertSame('redirecterrordetected', $exception->errorcode);
         }
 
-        $this->assertFalse($DB->record_exists('local_mxaimanager_providers', ['id' => $this->provider_id]));
+        $this->assertFalse($DB->record_exists('local_mxaimanager_providers', ['id' => $other_id]));
+        $this->assert_provider_and_defaults_exist();
+    }
+
+    public function test_confirmed_delete_preserves_an_assigned_default(): void
+    {
+        $this->setAdminUser();
+        $this->assert_confirmed_delete_is_blocked();
+        $this->assert_provider_and_defaults_exist();
+    }
+
+    public function test_confirmed_delete_preserves_a_feature_override_without_defaults(): void
+    {
+        $this->setAdminUser();
+        $ai = $this->factory->ai();
         foreach ($this->default_ids as $id) {
-            $this->assertFalse($DB->record_exists('local_mxaimanager_default_providers', ['id' => $id]));
+            $ai->default_provider()->repository()->delete($id);
         }
-        $this->assertSame($other_id, $this->factory->ai()->provider()->repository()->get_by_id($other_id)->get_id());
-        $this->assertSame(
-            $other_id,
-            $this->factory->ai()->default_provider()->repository()->get_by_id($other_default_id)->get_provider_id()
-        );
+        $feature = $ai->feature()->entity()->set_component('local_mxaimanager')->set_name_identifier('pluginname');
+        $featureid = $ai->feature()->repository()->insert($feature);
+        $action = $ai->feature()->action()->entity()
+            ->set_feature_id($featureid)
+            ->set_action_interface(chat_completion::class)
+            ->set_provider_id($this->provider_id);
+        $action_repository = $ai->feature()->action()->repository();
+        $actionid = $action_repository->insert($action);
+
+        $this->assert_confirmed_delete_is_blocked();
+        $this->assertSame($this->provider_id, $ai->provider()->repository()->get_by_id($this->provider_id)->get_id());
+        $this->assertSame($this->provider_id, $action_repository->get_by_id($actionid)->get_provider_id());
+    }
+
+    private function assert_confirmed_delete_is_blocked(): void
+    {
+        $this->request(true, sesskey());
+        try {
+            (new manage_providers($this->factory))->action('delete');
+            $this->fail('Deleting an assigned provider must be blocked.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('provider_in_use', $exception->errorcode);
+        }
     }
 
     public function test_preconfigured_provider_cannot_be_deleted_even_with_valid_post(): void

@@ -1,5 +1,10 @@
 <?php
 
+$string['provider_in_use'] = 'This provider cannot be deleted while it is assigned. Change its default and feature assignments first.';
+$string['provider_type_fixed'] = 'The provider type cannot be changed. Create a new provider to use a different type.';
+$string['assigned_provider_unavailable'] = 'Assigned provider no longer available';
+$string['select_replacement_provider'] = 'Select an available provider or choose the default.';
+
 $string['pluginname'] = 'Moxis AI Manager';
 
 // Manage Providers
@@ -61,6 +66,27 @@ $string['elevenlabs_tts_model'] = 'ElevenLabs TTS model';
 $string['elevenlabs_tts_model_help'] = 'Model id for speech synthesis, e.g. <strong>eleven_multilingual_v2</strong> or <strong>eleven_turbo_v2_5</strong>.';
 $string['elevenlabs_tts_format'] = 'ElevenLabs TTS output format';
 $string['elevenlabs_tts_format_help'] = 'Output format for the speech API, e.g. <strong>mp3_44100_128</strong>. See ElevenLabs documentation for available formats.';
+$string['live_conversation'] = 'Live conversation';
+$string['azure_live_endpoint'] = 'Azure resource endpoint';
+$string['azure_live_api_key'] = 'Azure API key';
+$string['azure_live_api_key_help'] = 'Enter the Azure Voice Live resource key. The saved key is visible when editing the provider.';
+$string['azure_live_model'] = 'Live conversation model';
+$string['azure_live_model_help'] = 'Enter a Voice Live model ID, for example gpt-4.1-mini. The model must be available in your Azure region and compatible with the selected transcription model.';
+$string['azure_live_voice'] = 'Live conversation voice';
+$string['azure_live_voice_help'] = 'Enter an Azure standard voice name, for example da-DK-ChristelNeural or da-DK-JeppeNeural. This controls the spoken voice, not the transcription language.';
+$string['azure_live_transcription_model'] = 'Transcription model';
+$string['azure_live_transcription_model_help'] = 'Controls how learner speech is transcribed. Recommended uses MAI Transcribe 2 for GPT Realtime models and Azure Speech for other models.';
+$string['azure_live_transcription_recommended'] = 'Recommended for the conversation model';
+$string['azure_live_invalid_transcription_model'] = 'Select Azure Speech, MAI Transcribe 2, or the recommended option.';
+$string['azure_live_incompatible_transcription'] = 'This conversation model is not compatible with the selected transcription model. Choose a compatible transcription model or the recommended option in the provider settings.';
+$string['azure_live_silence'] = 'Pause before response (milliseconds)';
+$string['azure_live_inherit'] = 'Use provider default';
+$string['azure_live_invalid_endpoint'] = 'Enter an HTTPS Azure resource or regional endpoint without a path, port, query, or credentials.';
+$string['azure_live_invalid_key'] = 'Enter an Azure API key without spaces or line breaks.';
+$string['azure_live_invalid_model'] = 'Enter a valid model ID, for example gpt-4.1-mini.';
+$string['use_preconfigured_default'] = 'Use preconfigured default ({$a})';
+$string['azure_live_invalid_voice'] = 'Enter a valid Azure standard voice name, for example da-DK-ChristelNeural.';
+$string['azure_live_invalid_silence_ms'] = 'Enter a whole number.';
 
 // Manage Features
 $string['manage_features:title'] = 'AI Features';
@@ -95,6 +121,7 @@ $string['supports_audio_transcriptions'] = 'Supports Audio Transcriptions';
 $string['supports_tts'] = 'Supports Text-to-Speech';
 $string['provider_supports'] = 'Provider Capabilities';
 $string['default_action_providers'] = 'Default Action Provider instances';
+$string['actions_without_default_providers'] = 'These actions have no default provider:';
 $string['here_you_define_default_action_providers'] = 'Here you define which provider instances should be used by default for each action.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'You have configured a provider instance and set the default provider instance for all actions. You are now ready to use AI features in your AI plugins! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'You\'ve not yet configured any AI provider instances. Please add at least one provider <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">here</a>.';

@@ -53,6 +53,20 @@ class repository extends \local_mxaimanager\app\repository
         );
     }
 
+    public function get_preconfigured_default(string $action_interface): ?entity
+    {
+        foreach ($this->get_preconfigured_providers() as $provider) {
+            if (!is_a($provider->get_classname(), $action_interface, true)) {
+                continue;
+            }
+            $config = json_decode($provider->get_config_json(), true, 512, JSON_THROW_ON_ERROR);
+            if (!empty($config['default_unless_explicitly_set'])) {
+                return $provider;
+            }
+        }
+        return null;
+    }
+
     public function get_by_name(string $name): entity
     {
         $preconfigured = $this->get_preconfigured_providers();
@@ -137,6 +151,9 @@ class repository extends \local_mxaimanager\app\repository
         if ($entity->get_is_preconfigured()) {
             throw new \coding_exception('Cannot update preconfigured providers.');
         }
+        if ($this->get_by_id($entity->get_id())->get_classname() !== $entity->get_classname()) {
+            throw new \moodle_exception('provider_type_fixed', 'local_mxaimanager');
+        }
         return parent::update($entity);
     }
 
@@ -145,6 +162,13 @@ class repository extends \local_mxaimanager\app\repository
         if ($id < 0) {
             throw new \coding_exception('Cannot delete preconfigured providers.');
         }
-        return parent::delete($id);
+        $ai = $this->base_factory->ai();
+        return $ai->provider()->assignment_lock()->synchronized($id, function () use ($ai, $id): bool {
+            if ($this->db->record_exists($ai->default_provider()->repository()->get_table(), ['provider_id' => $id]) ||
+                    $ai->feature()->action()->repository()->get_existing_feature_assignments($id, 1) !== []) {
+                throw new \moodle_exception('provider_in_use', 'local_mxaimanager');
+            }
+            return parent::delete($id);
+        });
     }
 }

@@ -8,6 +8,12 @@ defined('MOODLE_INTERNAL') || die();
 
 // @codeCoverageIgnoreEnd
 
+use local_mxaimanager\app\ai\default_provider\repository;
+use local_mxaimanager\app\ai\provider\providers\azure_voice_live;
+use local_mxaimanager\app\ai\provider\providers\interfaces\chat_completion;
+use local_mxaimanager\app\ai\provider\providers\interfaces\create_audio;
+use local_mxaimanager\app\ai\provider\providers\interfaces\create_image;
+use local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation;
 use local_mxaimanager\app\factory as base_factory;
 
 class repository_test extends \advanced_testcase
@@ -15,10 +21,12 @@ class repository_test extends \advanced_testcase
     protected function setUp(): void
     {
         $this->resetAfterTest();
+        $this->preventResetByRollback();
     }
 
-    private function create_dummy_provider(): \local_mxaimanager\app\ai\provider\entity
-    {
+    private function create_dummy_provider(
+        string $classname = \local_mxaimanager\app\ai\provider\providers\openai::class,
+    ): \local_mxaimanager\app\ai\provider\entity {
         static $counter = 0;
         $factory = base_factory::make();
         $provider_repo = $factory->ai()->provider()->repository();
@@ -26,7 +34,7 @@ class repository_test extends \advanced_testcase
         $time = time();
         $provider = $factory->ai()->provider()->entity()
             ->set_name('Test Provider ' . ++$counter)
-            ->set_classname(\local_mxaimanager\app\ai\provider\providers\openai::class)
+            ->set_classname($classname)
             ->set_timecreated($time)
             ->set_timemodified($time);
         $provider->set_id($provider_repo->insert($provider));
@@ -44,6 +52,79 @@ class repository_test extends \advanced_testcase
     {
         $repository = base_factory::make()->ai()->default_provider()->repository();
         $this->assertEquals('local_mxaimanager_default_providers', $repository->get_table());
+    }
+
+    public function test_save_selections_preserves_existing_defaults_when_a_selection_was_deleted(): void
+    {
+        global $DB;
+        $ai = base_factory::make()->ai();
+        $repository = $ai->default_provider()->repository();
+        $chat_id = $this->create_dummy_provider()->get_id();
+        $live_id = $this->create_dummy_provider(azure_voice_live::class)->get_id();
+        $repository->insert($ai->default_provider()->entity()
+            ->set_action_interface(chat_completion::class)->set_provider_id($chat_id));
+        $selections = [chat_completion::class => 0, live_conversation::class => $live_id];
+        $ai->provider()->repository()->delete($live_id);
+
+        try {
+            $repository->save_selections($selections);
+            $this->fail('A stale provider selection must reject the entire batch.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('select_replacement_provider', $exception->errorcode);
+        }
+
+        $this->assertSame($chat_id, $repository->get_by_action_interface(chat_completion::class)->get_provider_id());
+        $this->assertFalse($DB->record_exists($repository->get_table(), ['action_interface' => live_conversation::class]));
+    }
+
+    public function test_save_selections_rolls_back_an_earlier_clear_when_a_write_fails(): void
+    {
+        global $DB;
+        $factory = base_factory::make();
+        $defaults = $factory->ai()->default_provider();
+        $repository = $defaults->repository();
+        $chat_id = $this->create_dummy_provider()->get_id();
+        $live_id = $this->create_dummy_provider(azure_voice_live::class)->get_id();
+        $repository->insert($defaults->entity()->set_action_interface(chat_completion::class)->set_provider_id($chat_id));
+        $failure = new \RuntimeException('Simulated default write failure');
+        $failing_repository = $this->getMockBuilder(repository::class)->setConstructorArgs([$factory])
+            ->onlyMethods(['get_by_action_interface'])->getMock();
+        $failing_repository->expects($this->once())->method('get_by_action_interface')
+            ->with(live_conversation::class)->willReturnCallback(function () use ($DB, $repository, $failure): never {
+                $this->assertFalse($DB->record_exists($repository->get_table(), ['action_interface' => chat_completion::class]));
+                throw $failure;
+            });
+
+        try {
+            $failing_repository->save_selections([chat_completion::class => 0, live_conversation::class => $live_id]);
+            $this->fail('The batch must propagate the write failure.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame($failure, $exception);
+        }
+
+        $this->assertSame($chat_id, $repository->get_by_action_interface(chat_completion::class)->get_provider_id());
+    }
+
+    public function test_save_selections_applies_a_clear_and_assignments_to_distinct_providers(): void
+    {
+        global $DB;
+        $defaults = base_factory::make()->ai()->default_provider();
+        $repository = $defaults->repository();
+        $openai_id = $this->create_dummy_provider()->get_id();
+        $live_id = $this->create_dummy_provider(azure_voice_live::class)->get_id();
+        $repository->insert($defaults->entity()->set_action_interface(chat_completion::class)->set_provider_id($openai_id));
+
+        $assignments = [
+            live_conversation::class => $live_id,
+            create_audio::class => $openai_id,
+            create_image::class => $openai_id,
+        ];
+        $repository->save_selections($assignments + [chat_completion::class => 0]);
+
+        $this->assertFalse($DB->record_exists($repository->get_table(), ['action_interface' => chat_completion::class]));
+        foreach ($assignments as $interface => $provider_id) {
+            $this->assertSame($provider_id, $repository->get_by_action_interface($interface)->get_provider_id());
+        }
     }
 
     public function test_get_by_id(): void

@@ -56,6 +56,11 @@ class table_ai_actions implements \renderable, \core\output\named_templatable
                 $used_interfaces,
                 true
             ),
+            'live_conversation' => in_array(
+                \local_mxaimanager\app\ai\provider\providers\interfaces\live_conversation::class,
+                $used_interfaces,
+                true
+            ),
         ];
     }
 }

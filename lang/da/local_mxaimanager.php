@@ -1,5 +1,10 @@
 <?php
 
+$string['provider_in_use'] = 'Udbyderen kan ikke slettes, mens den er tildelt. Skift først de standard- og funktionstildelinger, der bruger den.';
+$string['provider_type_fixed'] = 'Udbydertypen kan ikke ændres. Opret en ny udbyder for at bruge en anden type.';
+$string['assigned_provider_unavailable'] = 'Den tildelte udbyder er ikke længere tilgængelig';
+$string['select_replacement_provider'] = 'Vælg en tilgængelig udbyder, eller brug standardindstillingen.';
+
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Maksimalt antal outputtokens';
 $string['nebius_max_tokens_help'] = 'Maksimalt antal tokens pr. chatsvar, inklusive intern tænkning og det endelige svar. Lad feltet være tomt for at bruge pluginets standardværdi (i øjeblikket 32000) og følge fremtidige ændringer af standardværdien. Indtast et positivt heltal for at tilsidesætte standardværdien. Der afregnes efter det faktiske forbrug. Vælg en værdi, som modellen understøtter, og sørg for, at der er plads til input i modellens kontekstvindue.';
@@ -61,6 +66,27 @@ $string['elevenlabs_tts_model'] = 'ElevenLabs TTS-model';
 $string['elevenlabs_tts_model_help'] = 'Model-id til talesyntese, f.eks. <strong>eleven_multilingual_v2</strong> eller <strong>eleven_turbo_v2_5</strong>.';
 $string['elevenlabs_tts_format'] = 'ElevenLabs TTS-outputformat';
 $string['elevenlabs_tts_format_help'] = 'Outputformat til speech-API\'en, f.eks. <strong>mp3_44100_128</strong>. Se ElevenLabs-dokumentationen for tilgængelige formater.';
+$string['live_conversation'] = 'Samtale i realtid';
+$string['azure_live_endpoint'] = 'Azure-ressourcens endpoint';
+$string['azure_live_api_key'] = 'Azure API-nøgle';
+$string['azure_live_api_key_help'] = 'Indtast nøglen til Azure Voice Live-ressourcen. Den gemte nøgle er synlig, når du redigerer udbyderen.';
+$string['azure_live_model'] = 'Model til samtale i realtid';
+$string['azure_live_model_help'] = 'Indtast et Voice Live-model-ID, fx gpt-4.1-mini. Modellen skal være tilgængelig i din Azure-region og fungere sammen med den valgte transskriptionsmodel.';
+$string['azure_live_voice'] = 'Stemme til samtale i realtid';
+$string['azure_live_voice_help'] = 'Indtast navnet på en Azure-standardstemme, fx da-DK-ChristelNeural eller da-DK-JeppeNeural. Feltet vælger stemmen, ikke transskriptionssproget.';
+$string['azure_live_transcription_model'] = 'Transskriptionsmodel';
+$string['azure_live_transcription_model_help'] = 'Bestemmer, hvordan brugerens tale transskriberes. Det anbefalede valg bruger MAI Transcribe 2 til GPT Realtime-modeller og Azure Speech til øvrige modeller.';
+$string['azure_live_transcription_recommended'] = 'Anbefalet til samtalemodellen';
+$string['azure_live_invalid_transcription_model'] = 'Vælg Azure Speech, MAI Transcribe 2 eller det anbefalede valg.';
+$string['azure_live_incompatible_transcription'] = 'Samtalemodellen fungerer ikke sammen med den valgte transskriptionsmodel. Vælg en kompatibel transskriptionsmodel eller det anbefalede valg i udbyderens indstillinger.';
+$string['azure_live_silence'] = 'Pause før svar (millisekunder)';
+$string['azure_live_inherit'] = 'Brug udbyderens standard';
+$string['azure_live_invalid_endpoint'] = 'Indtast et HTTPS-endpoint til en Azure-ressource eller -region uden sti, port, forespørgsel eller loginoplysninger.';
+$string['azure_live_invalid_key'] = 'Indtast en Azure API-nøgle uden mellemrum eller linjeskift.';
+$string['azure_live_invalid_model'] = 'Indtast et gyldigt model-ID, fx gpt-4.1-mini.';
+$string['use_preconfigured_default'] = 'Brug den forudkonfigurerede standardudbyder ({$a})';
+$string['azure_live_invalid_voice'] = 'Indtast et gyldigt navn på en Azure-standardstemme, fx da-DK-ChristelNeural.';
+$string['azure_live_invalid_silence_ms'] = 'Indtast et heltal.';
 
 // Manage Features
 $string['manage_features:title'] = 'AI Funktioner';
@@ -95,6 +121,7 @@ $string['supports_audio_transcriptions'] = 'Understøtter Audio Transkriptioner'
 $string['supports_tts'] = 'Understøtter Text-to-Speech';
 $string['provider_supports'] = 'Provider Kapaciteter';
 $string['default_action_providers'] = 'Standard Handling Provider-instanser';
+$string['actions_without_default_providers'] = 'Disse handlinger har ingen standardudbyder:';
 $string['here_you_define_default_action_providers'] = 'Her definerer du, hvilke provider-instanser der skal bruges som standard for hver handling.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'Du har konfigureret en provider-instans og sat standard provider-instansen for alle handlinger. Du er nu klar til at bruge AI-funktioner i dine AI-plugins! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'Du har endnu ikke konfigureret nogen AI provider-instanser. Tilføj venligst mindst én provider <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">her</a>.';

@@ -43,7 +43,6 @@ class form extends \moodleform
         }
 
         $this->_form->setDefault('name', $this->entity->get_name());
-        $this->_form->setDefault('classname', $this->entity->get_classname());
 
         /** @var provider $provider */
         $provider = $this->entity->get_classname();
@@ -89,7 +88,7 @@ class form extends \moodleform
         /** @var provider $provider */
         $providers = array_keys($this->base_factory->ai()->provider()->get_providers());
         foreach ($providers as $provider) {
-            if ($data['classname'] !== $provider) {
+            if (($this->entity?->get_classname() ?? $data['classname']) !== $provider) {
                 continue;
             }
 
@@ -119,6 +118,16 @@ class form extends \moodleform
     private function add_classname(\MoodleQuickForm $mform): void
     {
         $options = $this->base_factory->ai()->provider()->get_providers();
+        if ($this->entity !== null) {
+            $class = $this->entity->get_classname();
+            $mform->addElement(
+                'static',
+                'classname',
+                get_string('manage_providers:form:type', 'local_mxaimanager'),
+                s($options[$class] ?? $class)
+            );
+            return;
+        }
 
         $mform->addElement(
             'select',
@@ -147,6 +156,9 @@ class form extends \moodleform
         /** @var provider $provider */
         $providers = array_keys($this->base_factory->ai()->provider()->get_providers());
         foreach ($providers as $provider) {
+            if ($this->entity !== null && $this->entity->get_classname() !== $provider) {
+                continue;
+            }
             $prefix = $provider::get_provider_moodleform_element_prefix();
 
             $html = $this->base_factory->output()->render(
@@ -154,7 +166,9 @@ class form extends \moodleform
             );
 
             $mform->addElement('static', "{$prefix}tihi", '', $html);
-            $mform->hideIf("{$prefix}tihi", 'classname', 'neq', $provider);
+            if ($this->entity === null) {
+                $mform->hideIf("{$prefix}tihi", 'classname', 'neq', $provider);
+            }
         }
     }
 
@@ -165,9 +179,15 @@ class form extends \moodleform
         /** @var provider $provider */
         $providers = array_keys($this->base_factory->ai()->provider()->get_providers());
         foreach ($providers as $provider) {
+            if ($this->entity !== null && $this->entity->get_classname() !== $provider) {
+                continue;
+            }
             $prefix = $provider::get_provider_moodleform_element_prefix();
             $provider::moodleform_definition($mform, $prefix);
 
+            if ($this->entity !== null) {
+                continue;
+            }
             // Hide provider settings if the provider is not selected.
             foreach ($mform->_elements as /** @var \HTML_QuickForm_element $element */ $element) {
                 if (!is_string($element->getName())) {

@@ -61,6 +61,20 @@ $string['elevenlabs_tts_model'] = 'Modelo TTS de ElevenLabs';
 $string['elevenlabs_tts_model_help'] = 'Identificador del modelo para la síntesis de voz, p. ej. <strong>eleven_multilingual_v2</strong> o <strong>eleven_turbo_v2_5</strong>.';
 $string['elevenlabs_tts_format'] = 'Formato de salida TTS de ElevenLabs';
 $string['elevenlabs_tts_format_help'] = 'Formato de salida de la API de speech, p. ej. <strong>mp3_44100_128</strong>. Consulta la documentación de ElevenLabs para ver los formatos disponibles.';
+$string['live_conversation'] = 'Conversación en tiempo real';
+$string['azure_live_endpoint'] = 'Punto de conexión del recurso de Azure';
+$string['azure_live_api_key'] = 'Clave API de Azure';
+$string['azure_live_api_key_help'] = 'Introduce la clave del recurso de Azure Voice Live. La clave guardada es visible al editar el proveedor.';
+$string['azure_live_model'] = 'Modelo de conversación en tiempo real';
+$string['azure_live_voice'] = 'Voz para la conversación en tiempo real';
+$string['azure_live_silence'] = 'Pausa antes de responder (milisegundos)';
+$string['azure_live_inherit'] = 'Usar el valor predeterminado del proveedor';
+$string['azure_live_invalid_endpoint'] = 'Introduce un punto de conexión HTTPS de un recurso o de una región de Azure, sin ruta, puerto, consulta ni credenciales.';
+$string['azure_live_invalid_key'] = 'Introduce una clave API de Azure sin espacios ni saltos de línea.';
+$string['azure_live_invalid_model'] = 'Introduce un ID de modelo válido, por ejemplo, gpt-4.1-mini.';
+$string['use_preconfigured_default'] = 'Usar el proveedor predeterminado preconfigurado ({$a})';
+$string['azure_live_invalid_voice'] = 'Introduce un nombre de voz estándar de Azure válido, por ejemplo, da-DK-ChristelNeural.';
+$string['azure_live_invalid_silence_ms'] = 'Introduce un número entero.';
 
 // Manage Features
 $string['manage_features:title'] = 'Funciones de IA';
@@ -95,6 +109,7 @@ $string['supports_audio_transcriptions'] = 'Soporta transcripciones de audio';
 $string['supports_tts'] = 'Soporta Text-to-Speech';
 $string['provider_supports'] = 'Capacidades del proveedor';
 $string['default_action_providers'] = 'Instancias de proveedor de acción por defecto';
+$string['actions_without_default_providers'] = 'Estas acciones no tienen un proveedor predeterminado:';
 $string['here_you_define_default_action_providers'] = 'Aquí defines qué instancias de proveedor se deben usar por defecto para cada acción.';
 $string['you_have_configured_a_provider_and_set_the_default'] = 'Has configurado una instancia de proveedor y has establecido la instancia de proveedor por defecto para todas las acciones. ¡Ya estás listo para usar las funciones de IA en tus plugins de IA! :)';
 $string['you_have_not_yet_configured_any_providers'] = 'Aún no has configurado ninguna instancia de proveedor de IA. Añade al menos un proveedor <a href="/local/mxaimanager/view.php?view=manage_providers&action=browse">aquí</a>.';
