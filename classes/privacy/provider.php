@@ -18,7 +18,7 @@ class provider implements
     public static function get_metadata(collection $collection): collection
     {
         $collection->add_database_table(
-            'local_mxaimanager\local_mxaimanager_feature_action_usage_logs',
+            'local_mxaimanager_feature_action_usage_logs',
             [
                 'id' => 'privacy:metadata:local_mxaimanager_feature_action_usage_logs:id',
                 'feature_id' => 'privacy:metadata:local_mxaimanager_feature_action_usage_logs:feature_id',
@@ -57,15 +57,15 @@ class provider implements
     {
         global $DB;
         foreach ($contextlist->get_contexts() as $context) {
-            if ($context->contextlevel != CONTEXT_USER && $context->contextlevel != CONTEXT_SYSTEM) {
+            $user = $contextlist->get_user();
+            if (!$context instanceof \context_user || $context->instanceid != $user->id) {
                 continue;
             }
 
-            $user = $contextlist->get_user();
-            $records = $DB->get_records(
+            $records = $DB->get_recordset(
                 'local_mxaimanager_feature_action_usage_logs',
                 ['user_id' => $user->id],
-                'timecreated DESC'
+                'id ASC'
             );
             foreach ($records as $record) {
                 $data = (object)[
@@ -73,14 +73,14 @@ class provider implements
                     'response_json' => $record->response_json,
                     'input_tokens' => $record->input_tokens,
                     'output_tokens' => $record->output_tokens,
-                    'session_id' => $record->session_id,
                     'user_id' => $record->user_id,
                     'timecreated' => \core_privacy\local\request\transform::datetime($record->timecreated),
                 ];
 
                 \core_privacy\local\request\writer::with_context($context)
-                    ->export_data(['local_mxaimanager'], $data);
+                    ->export_data(['local_mxaimanager', (string)$record->id], $data);
             }
+            $records->close();
         }
     }
 
@@ -88,18 +88,14 @@ class provider implements
     {
         global $DB;
 
-        $userids = $userlist->get_userids();
-        if (empty($userids)) {
+        $context = $userlist->get_context();
+        if (!$context instanceof \context_user || !in_array($context->instanceid, $userlist->get_userids())) {
             return;
         }
 
-        [$in_sql, $in_params] = $DB->get_in_or_equal($userids);
-
-        // Delete all records for the specified users.
-        $DB->delete_records_select(
+        $DB->delete_records(
             'local_mxaimanager_feature_action_usage_logs',
-            'user_id ' . $in_sql,
-            $in_params
+            ['user_id' => $context->instanceid]
         );
     }
 
@@ -120,7 +116,12 @@ class provider implements
 
         $userid = $contextlist->get_user()->id;
 
-        $DB->delete_records('local_mxaimanager_feature_action_usage_logs', ['user_id' => $userid]);
+        foreach ($contextlist->get_contexts() as $context) {
+            if ($context instanceof \context_user && $context->instanceid == $userid) {
+                $DB->delete_records('local_mxaimanager_feature_action_usage_logs', ['user_id' => $userid]);
+                return;
+            }
+        }
     }
 
     public static function get_users_in_context(\core_privacy\local\request\userlist $userlist): void

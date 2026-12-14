@@ -1,4 +1,5 @@
 <?php
+$string['task:scrub_usage_payloads'] = 'Elimina les dades caducades de peticions i respostes del registre d’ús d’IA';
 
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Nombre màxim de tokens de sortida';
@@ -112,10 +113,10 @@ $string['mxaimanager:manage_configuration'] = 'Gestiona la configuració de Moxi
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs'] = 'Aquesta taula emmagatzema els registres d\'ús d\'accions de funcions del connector Moxis AI Manager.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:id'] = 'ID';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:feature_id'] = 'L\'ID de la funció d\'IA que s\'ha utilitzat.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'La petició JSON enviada al proveïdor d\'IA.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'La resposta JSON rebuda del proveïdor d\'IA.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'Dades històriques de peticions; els registres nous no contenen el contingut de les peticions.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'Dades històriques de respostes; els registres nous no contenen el contingut de les respostes.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:input_tokens'] = 'El nombre de tokens d\'entrada utilitzats a la petició.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:output_tokens'] = 'El nombre de tokens de sortida rebuts a la resposta.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'L\'ID de sessió associat a la petició.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'Un identificador opac utilitzat per relacionar peticions.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:user_id'] = 'L\'ID de l\'usuari que ha fet la petició.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:timecreated'] = 'La marca de temps en què es va crear l\'entrada del registre.';

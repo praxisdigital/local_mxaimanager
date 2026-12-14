@@ -129,6 +129,53 @@ are not cached. Tool completion responses that pass transport validation are log
 reason is checked. Truncated or failed finish reasons are rejected without continuation. Transport errors
 and responses rejected during validation do not produce a usage record.
 
+### Detailed chat completions
+
+The feature handler also exposes additive APIs for callers that need completion metadata:
+
+```php
+use local_mxaimanager\app\ai\provider\completion_options;
+
+$options = new completion_options();
+$result = $feature_handler->chat_completion_detailed($messages, false, null, $options);
+// For a tool-capable request:
+$toolresult = $feature_handler->complete_detailed($request, $options);
+$capabilities = $feature_handler->completion_capabilities();
+```
+
+`chat_completion_detailed(array $messages, bool $json_mode = false, ?array $json_schema = null,
+?completion_options $options = null)` and `complete_detailed(tool_chat_request $request,
+?completion_options $options = null)` return a `completion_result`. Its `text`, `finish_reason`,
+`duration_ms`, and `request_count` describe the completion. Its `usage` contains nullable
+`input_tokens`, `output_tokens`, `cached_input_tokens`, and `reasoning_tokens`; a nullable
+`turn` contains the `tool_chat_turn` for tool calls. `completion_capabilities()` returns a
+`completion_capabilities` object. These DTOs are in `local_mxaimanager\app\ai\provider`.
+
+`completion_options` supports `max_continuations` (0–10, default 10), nullable `max_output_tokens`,
+`timeout_seconds`, `cache_key`, `cache_retention`, and `parallel_tool_calls` (default false).
+Providers may optionally implement `providers\interfaces\configurable_chat::with_options` to
+support timeout and output limits per HTTP request. OpenAI supports cache routing and retention
+(`in-memory` or `24h`); OpenAI and Mistral support requesting parallel calls. These are
+transport capabilities, not guarantees that a given model accepts the options or hits a cache.
+Callers still own execution and authorization of each tool call. Existing completion methods
+and their signatures remain unchanged.
+
+For per-request observation, `completion_options(on_request: $callback)` accepts a closure
+`function(bool $continuation, ?int $inputbytes = null): ?\Closure`. It runs immediately before each provider request
+(including native tool requests and JSON continuations); only continuations receive `true`.
+The optional second argument is the UTF-8 byte length of canonical JSON for the logical
+messages and optional response schema or tools, not the provider wire payload. It includes
+resent messages on each continuation and is null if encoding fails. Existing one-argument
+observers remain supported; no input contents are passed to the observer.
+Its optional returned closure is called once after that request with `?completion_usage`:
+usage for a response, or `null` if unavailable, including on failure. Observer exceptions
+are ignored and do not change provider errors or retry behavior. Observers are not passed
+to provider configuration or logged.
+
+Provider failures can be reported as `local_mxaimanager\app\exceptions\provider_failure`, a subclass of
+`invalid_provider_instance_response`. It exposes `category`, `retryable`, `retry_after`,
+and `http_status` for callers handling failures.
+
 ## Providers
 
 Configure provider instances under the plugin manage providers UI. Built-in types: OpenAI, Mistral, Nebius, Ollama, ElevenLabs.
@@ -275,10 +322,20 @@ Provider-specific helpers (not standard action interfaces): `create_conversation
 
 ## GDPR
 
-None
+New usage logs contain metrics only: both JSON columns contain `{}` and no request or response
+content is stored. The upgrade replaces historical session IDs with `legacy-cleared`; new rows
+have random identifiers.
+Exports use a separate path per usage row and omit session identifiers. The daily task
+scrubs payloads at least seven days old, including pre-upgrade logs, retaining usage rows.
 
 ## Change log
 
+* **1.1.3 (2026121400)**
+    - Classify OpenAI image failures without exposing provider payloads or suggesting automatic retries.
+    - Added detailed chat completion results, per-request options, capabilities, and structured provider failures without changing existing APIs.
+    - Restricted new usage logs to metrics and added seven-day historical payload scrubbing; removed raw session logging.
+    - Exposed optional per-dispatch observation and provider/model identity. Removed raw transport
+      errors from provider exceptions and restricted usage export/deletion to approved user contexts.
 * **1.1.2 (2026111100)**
     - Added a configurable Nebius chat output-token limit in provider settings and `$CFG->local_mxaimanager_preconfigured_providers`, defaulting to 32,000 tokens while retaining thinking.
     - Secured provider deletion: login and configuration permissions are checked before deletion, and confirmation requires POST data with a valid session token.

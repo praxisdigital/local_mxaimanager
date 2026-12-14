@@ -9,6 +9,12 @@ defined('MOODLE_INTERNAL') || die();
 // @codeCoverageIgnoreEnd
 
 use local_mxaimanager\app\ai\provider\message;
+use local_mxaimanager\app\ai\provider\completion_capabilities;
+use local_mxaimanager\app\ai\provider\completion_options;
+use local_mxaimanager\app\ai\provider\completion_result;
+use local_mxaimanager\app\ai\provider\completion_usage;
+use local_mxaimanager\app\ai\provider\providers\interfaces\configurable_chat;
+use local_mxaimanager\app\ai\provider\tool_chat_turn;
 use local_mxaimanager\app\ai\provider\tool_completion_request;
 use local_mxaimanager\app\ai\provider\providers\interfaces\chat_completion;
 use local_mxaimanager\app\ai\provider\providers\interfaces\create_audio;
@@ -73,7 +79,28 @@ class action_handler
         int $provider_id,
         array $config_json
     ): string {
-        // Get the provider handler.
+        return $this->chat_completion_detailed(
+            $feature, $messages, $json_mode, $json_schema, $provider_id, $config_json,
+            new completion_options(max_continuations: self::MAX_CONTINUATION_ATTEMPTS)
+        )->text;
+    }
+
+    public function completion_capabilities(int $provider_id, array $config_json): completion_capabilities
+    {
+        return completion_capabilities::for_provider(
+            $this->get_provider_handler_provider_and_settings_json($provider_id, $config_json)
+        );
+    }
+
+    public function chat_completion_detailed(
+        entity $feature,
+        array $messages,
+        bool $json_mode,
+        ?array $json_schema,
+        int $provider_id,
+        array $config_json,
+        completion_options $options
+    ): completion_result {
         $handler = $this->get_provider_handler_provider_and_settings_json(
             $provider_id,
             $config_json
@@ -86,30 +113,36 @@ class action_handler
             );
         }
 
-        // Make the chat completion request.
-        $chat_completion_request = $handler->chat_completion($messages, $json_mode, $json_schema);
-
-        // Log the request and response.
-        $this->log_usage($feature, $chat_completion_request);
-
-        // If the response was truncated (finish_reason = 'length') and we are in JSON mode,
-        // continue fetching until we get a complete response or hit the max attempts.
-        $is_json_request = $json_mode || $json_schema !== null;
-        if ($is_json_request && $chat_completion_request->get_finish_reason() === 'length') {
-            $response = $this->continue_truncated_response(
-                $feature,
-                $handler,
-                $messages,
-                $json_mode,
-                $json_schema,
-                $chat_completion_request
-            );
-            return $this->strip_markdown_json_wrapper($response);
+        completion_capabilities::for_provider($handler)->validate($options, false);
+        $provideroptions = $this->provider_options($options);
+        if ($handler instanceof configurable_chat && $provideroptions != new completion_options()) {
+            $handler = $handler->with_options($provideroptions);
         }
-
-        // Return the response, stripping any markdown code block wrapper for JSON requests.
-        $response = $chat_completion_request->get_response();
-        return $is_json_request ? $this->strip_markdown_json_wrapper($response) : $response;
+        $json = $json_mode || $json_schema !== null;
+        $start = hrtime(true);
+        $text = '';
+        $usage = null;
+        for ($count = 1; ; $count++) {
+            $request = $this->observe_request(
+                $options, $count > 1, $messages, $json_schema, [],
+                fn() => $handler->chat_completion($messages, $json_mode, $json_schema)
+            );
+            $this->log_usage($feature, $request);
+            $current = completion_usage::from_request($request);
+            $usage = $usage === null ? $current : $usage->plus($current);
+            $text .= $request->get_response();
+            $finish = $request->get_finish_reason();
+            if (!$json || $finish !== 'length' || $count > $options->max_continuations) {
+                break;
+            }
+            $messages[] = new message('assistant', $request->get_response());
+            $messages[] = new message('user',
+                'Continue exactly from where you left off. Output ONLY the remaining part of the JSON. '
+                . 'Do not repeat any previous content, do not add explanations, and do not start a new JSON object.'
+            );
+        }
+        return new completion_result($json ? $this->strip_markdown_json_wrapper($text) : $text,
+            $usage, $finish, (int) ((hrtime(true) - $start) / 1000000), $count);
     }
 
     /** Complete a single tool turn without the text-only continuation path. */
@@ -121,6 +154,20 @@ class action_handler
         int $provider_id,
         array $config_json
     ): array {
+        return get_object_vars($this->complete_tools_detailed(
+            $feature, $messages, $tools, $binding, $provider_id, $config_json, new completion_options()
+        )->turn);
+    }
+
+    public function complete_tools_detailed(
+        entity $feature,
+        array $messages,
+        array $tools,
+        ?string $binding,
+        int $provider_id,
+        array $config_json,
+        completion_options $options
+    ): completion_result {
         global $CFG;
 
         $handler = $this->get_provider_handler_provider_and_settings_json($provider_id, $config_json);
@@ -136,64 +183,106 @@ class action_handler
         if ($adapter === null) {
             throw new invalid_provider_instance_configuration('Native tool transport is unavailable for the configured provider');
         }
-        $request = $adapter->complete($messages, $tools);
+        completion_capabilities::for_provider($handler)->validate($options, true);
+        $start = hrtime(true);
+        $provideroptions = $this->provider_options($options);
+        $request = $this->observe_request(
+            $options, false, $messages, null, $tools, fn() => $adapter->complete_detailed($messages, $tools, $provideroptions)
+        );
         $this->log_usage($feature, $request);
         if (tool_completion_request::has_failed_finish_reason($request->get_finish_reason())) {
             throw new invalid_provider_instance_response('Tool completion was truncated or failed');
         }
-        return ['text' => $request->get_response(), 'calls' => $request->get_calls(), 'binding' => $current_binding,
-            'finish_reason' => $request->get_finish_reason(), 'input_tokens' => $request->get_input_tokens(),
-            'output_tokens' => $request->get_output_tokens()];
+        $turn = new tool_chat_turn($request->get_response(), $request->get_calls(), $current_binding,
+            $request->get_finish_reason(), $request->get_input_tokens(), $request->get_output_tokens());
+        return new completion_result($turn->text, completion_usage::from_request($request), $turn->finish_reason,
+            (int) ((hrtime(true) - $start) / 1000000), 1, $turn);
+    }
+
+    /** Keep caller-owned observers out of provider configuration and request payloads. */
+    private function provider_options(completion_options $options): completion_options
+    {
+        return new completion_options(
+            $options->max_continuations, $options->max_output_tokens, $options->timeout_seconds,
+            $options->cache_key, $options->cache_retention, $options->parallel_tool_calls
+        );
     }
 
     /**
-     * Continue fetching a truncated chat completion response until the provider
-     * returns a non-'length' finish_reason or we hit the max continuation attempts.
+     * Notify the caller around one provider request without affecting its outcome.
      *
-     * @param entity $feature
-     * @param chat_completion $handler
-     * @param message[] $messages The original messages array.
-     * @param bool $json_mode
-     * @param array|null $json_schema
-     * @param \local_mxaimanager\app\ai\provider\chat_completion_request $initial_request The first (truncated) response.
-     * @return string The concatenated full response content.
-     * @throws invalid_provider_instance_response
+     * @param \Closure $request Provider operation returning a chat completion request.
      */
-    private function continue_truncated_response(
-        entity $feature,
-        chat_completion $handler,
-        array $messages,
-        bool $json_mode,
-        ?array $json_schema,
-        \local_mxaimanager\app\ai\provider\chat_completion_request $initial_request
-    ): string {
-        $accumulated_response = $initial_request->get_response();
-        $last_request = $initial_request;
-
-        for ($attempt = 0; $attempt < self::MAX_CONTINUATION_ATTEMPTS; $attempt++) {
-            // Append the partial assistant response to the conversation.
-            $messages[] = new message('assistant', $last_request->get_response());
-            $messages[] = new message(
-                'user',
-                'Continue exactly from where you left off. Output ONLY the remaining part of the JSON. Do not repeat any previous content, do not add explanations, and do not start a new JSON object.'
-            );
-
-            // Make the continuation request.
-            $last_request = $handler->chat_completion($messages, $json_mode, $json_schema);
-
-            // Log each continuation call individually for accurate token tracking.
-            $this->log_usage($feature, $last_request);
-
-            // Accumulate the response content.
-            $accumulated_response .= $last_request->get_response();
-
-            // If the response is no longer truncated, we're done.
-            if ($last_request->get_finish_reason() !== 'length') {
-                break;
+    private function observe_request(completion_options $options, bool $continuation, array $messages,
+            ?array $schema, array $tools, \Closure $request): mixed
+    {
+        if ($options->on_request === null) {
+            return $request();
+        }
+        $finish = null;
+        try {
+            $bytes = null;
+            try {
+                $input = ['messages' => $messages];
+                if ($schema !== null) {
+                    $input['response_schema'] = $schema;
+                }
+                if ($tools) {
+                    $input['tools'] = $tools;
+                }
+                $bytes = strlen(json_encode($this->canonical_input($input),
+                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION));
+            } catch (\Throwable $ignored) {
+                // Input size is unknown, not zero, when it cannot be encoded.
+            }
+            $finish = ($options->on_request)($continuation, $bytes);
+        } catch (\Throwable $ignored) {
+            // Observation is best-effort and must not affect the provider request.
+        }
+        $usage = null;
+        try {
+            $result = $request();
+            if ($finish instanceof \Closure) {
+                try {
+                    $usage = completion_usage::from_request($result);
+                } catch (\Throwable $ignored) {
+                    // A missing usage value must not alter the request outcome.
+                }
+            }
+            return $result;
+        } finally {
+            if ($finish instanceof \Closure) {
+                try {
+                    $finish($usage);
+                } catch (\Throwable $ignored) {
+                    // Observation must not mask a successful response or provider failure.
+                }
             }
         }
+    }
 
-        return $accumulated_response;
+    /** Normalize logical input, not provider-specific wire payloads. */
+    private function canonical_input(mixed $value, int $depth = 0): mixed
+    {
+        if ($depth > 128) {
+            throw new \UnexpectedValueException('Input exceeds nesting limit');
+        }
+        if ($value instanceof message) {
+            $value = $value->jsonSerialize();
+        } else if ($value instanceof \stdClass) {
+            $value = (array)$value;
+        } else if (is_object($value)) {
+            throw new \UnexpectedValueException('Unsupported input object');
+        }
+        if (is_array($value)) {
+            if (!array_is_list($value)) {
+                ksort($value, SORT_STRING);
+            }
+            foreach ($value as $key => $item) {
+                $value[$key] = $this->canonical_input($item, $depth + 1);
+            }
+        }
+        return $value;
     }
 
     /**
@@ -206,13 +295,10 @@ class action_handler
         entity $feature,
         \local_mxaimanager\app\ai\provider\chat_completion_request $chat_completion_request
     ): void {
-        $this->base_factory->db()->insert_record('local_mxaimanager_feature_action_usage_logs', [
+        (new usage_logger($this->base_factory))->insert([
             'feature_id' => $feature->get_id(),
-            'request_json' => json_encode($chat_completion_request->get_request_json(), JSON_THROW_ON_ERROR),
-            'response_json' => json_encode($chat_completion_request->get_response_json(), JSON_THROW_ON_ERROR),
             'input_tokens' => $chat_completion_request->get_input_tokens(),
             'output_tokens' => $chat_completion_request->get_output_tokens(),
-            'session_id' => session_id(),
             'user_id' => $this->base_factory->user()->id,
             'timecreated' => time(),
         ]);
@@ -272,13 +358,10 @@ class action_handler
         $create_embedding_request = $handler->get_embedding($input, $dimension);
 
         // Log the request and response.
-        $this->base_factory->db()->insert_record('local_mxaimanager_feature_action_usage_logs', [
+        (new usage_logger($this->base_factory))->insert([
             'feature_id' => $feature->get_id(),
-            'request_json' => json_encode($create_embedding_request->get_request_json(), JSON_THROW_ON_ERROR),
-            'response_json' => json_encode($create_embedding_request->get_response_json(), JSON_THROW_ON_ERROR),
             'input_tokens' => $create_embedding_request->get_input_tokens(),
             'output_tokens' => $create_embedding_request->get_output_tokens(),
-            'session_id' => session_id(),
             'user_id' => $this->base_factory->user()->id,
             'timecreated' => time(),
         ]);
@@ -321,13 +404,10 @@ class action_handler
         $create_image_request = $handler->create_image($prompt, $return_b64);
 
         // Log the request and response.
-        $this->base_factory->db()->insert_record('local_mxaimanager_feature_action_usage_logs', [
+        (new usage_logger($this->base_factory))->insert([
             'feature_id' => $feature->get_id(),
-            'request_json' => json_encode($create_image_request->get_request_json(), JSON_THROW_ON_ERROR),
-            'response_json' => json_encode($create_image_request->get_response_json(), JSON_THROW_ON_ERROR),
             'input_tokens' => $create_image_request->get_input_tokens(),
             'output_tokens' => $create_image_request->get_output_tokens(),
-            'session_id' => session_id(),
             'user_id' => $this->base_factory->user()->id,
             'timecreated' => time(),
         ]);
@@ -367,13 +447,10 @@ class action_handler
         $create_transcription_request = $handler->create_transcription($audio_filepath);
 
         // Log the request and response.
-        $this->base_factory->db()->insert_record('local_mxaimanager_feature_action_usage_logs', [
+        (new usage_logger($this->base_factory))->insert([
             'feature_id' => $feature->get_id(),
-            'request_json' => json_encode($create_transcription_request->get_request_json(), JSON_THROW_ON_ERROR),
-            'response_json' => json_encode($create_transcription_request->get_response_json(), JSON_THROW_ON_ERROR),
             'input_tokens' => $create_transcription_request->get_input_tokens(),
             'output_tokens' => $create_transcription_request->get_output_tokens(),
-            'session_id' => session_id(),
             'user_id' => $this->base_factory->user()->id,
             'timecreated' => time(),
         ]);
@@ -413,13 +490,10 @@ class action_handler
         $create_audio_request = $handler->create_audio($text);
 
         // Log the request and response.
-        $this->base_factory->db()->insert_record('local_mxaimanager_feature_action_usage_logs', [
+        (new usage_logger($this->base_factory))->insert([
             'feature_id' => $feature->get_id(),
-            'request_json' => json_encode($create_audio_request->get_request_json(), JSON_THROW_ON_ERROR),
-            'response_json' => json_encode($create_audio_request->get_response_json(), JSON_THROW_ON_ERROR),
             'input_tokens' => $create_audio_request->get_input_tokens(),
             'output_tokens' => $create_audio_request->get_output_tokens(),
-            'session_id' => session_id(),
             'user_id' => $this->base_factory->user()->id,
             'timecreated' => time(),
         ]);

@@ -16,12 +16,14 @@ use local_mxaimanager\app\ai\provider\image_generation_request;
 use local_mxaimanager\app\ai\provider\transcription;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_configuration;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_response;
+use local_mxaimanager\app\exceptions\provider_failure;
 use local_mxaimanager\app\factory as base_factory;
 
 class openai extends provider implements interfaces\chat_completion, interfaces\create_embedding,
                                          interfaces\create_image, interfaces\create_transcription,
-                                         interfaces\create_audio
+                                         interfaces\create_audio, interfaces\configurable_chat
 {
+    use chat_options;
     private const TTS_ALLOWED_VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'];
     private const TTS_ALLOWED_FORMATS = ['mp3', 'opus', 'aac', 'flac', 'wav', 'pcm'];
     private const TTS_DEFAULT_VOICE = 'alloy';
@@ -282,6 +284,15 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
             'model' => $this->chat_model,
             'messages' => $messages,
         ];
+        if ($this->completion_options?->max_output_tokens !== null) {
+            $payload['max_completion_tokens'] = $this->completion_options->max_output_tokens;
+        }
+        if ($this->completion_options?->cache_key !== null) {
+            $payload['prompt_cache_key'] = $this->completion_options->cache_key;
+        }
+        if ($this->completion_options?->cache_retention !== null) {
+            $payload['prompt_cache_retention'] = $this->completion_options->cache_retention;
+        }
 
         if ($json_schema !== null) {
             $payload['response_format'] = [
@@ -298,7 +309,7 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
         }
 
         try {
-            $response = $this->curl->post(
+            $response = $this->post_chat(
                 "{$this->base_url}/v1/chat/completions",
                 json_encode($payload, JSON_THROW_ON_ERROR)
             );
@@ -306,22 +317,21 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
             $json = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
 
             if (!isset($json['choices'][0]['message']['content'])) {
-                throw new \Exception('Missing content in OpenAI response. OpenAI response: ' . $response);
+                throw new \Exception('Missing content in OpenAI response.');
             }
 
             return new chat_completion_request(
                 $payload,
                 $json,
                 $json['choices'][0]['message']['content'],
-                $json['usage']['prompt_tokens'],
-                $json['usage']['completion_tokens'],
+                $json['usage']['prompt_tokens'] ?? 0,
+                $json['usage']['completion_tokens'] ?? 0,
                 $json['choices'][0]['finish_reason'] ?? 'stop'
             );
+        } catch (provider_failure $t) {
+            throw $t;
         } catch (\Throwable $t) {
-            throw new invalid_provider_instance_response(
-                'Invalid response from OpenAI: ' . $t->getMessage(),
-                previous: $t
-            );
+            throw new invalid_provider_instance_response('Invalid response from OpenAI.');
         }
     }
 
@@ -350,7 +360,7 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
             $json = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
 
             if (!isset($json['data'][0]['embedding'])) {
-                throw new \Exception('Missing embedding data in OpenAI response. OpenAI response: ' . $response);
+                throw new \Exception('Missing embedding data in OpenAI response.');
             }
 
             return new create_embedding_request(
@@ -361,10 +371,7 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
                 $json['usage']['total_tokens']
             );
         } catch (\Throwable $t) {
-            throw new invalid_provider_instance_response(
-                'Invalid response from OpenAI: ' . $t->getMessage(),
-                previous: $t
-            );
+            throw new invalid_provider_instance_response('Invalid response from OpenAI.');
         }
     }
 
@@ -392,26 +399,37 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
                 "{$this->base_url}/v1/images/generations",
                 json_encode($payload, JSON_THROW_ON_ERROR)
             );
-
-            $json = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
-
-            if (!isset($json['data'][0]['b64_json'])) {
-                throw new \Exception('Missing image data in OpenAI response. OpenAI response: ' . $response);
-            }
-
-            return new image_generation_request(
-                $payload,
-                $json,
-                $json['data'][0]['b64_json'],
-                0,
-                0
-            );
         } catch (\Throwable $t) {
-            throw new invalid_provider_instance_response(
-                'Invalid response from OpenAI: ' . $t->getMessage(),
-                previous: $t
-            );
+            throw new provider_failure('connection', false);
         }
+
+        try {
+            provider_failure::check($this->curl, $response);
+        } catch (provider_failure $failure) {
+            // Generation may already have incurred a charge. Never suggest automatic replay.
+            $category = $failure->http_status === 404 ? 'model_unavailable' : $failure->category;
+            throw new provider_failure($category, false, null, $failure->http_status);
+        }
+        if ($this->curl->get_errno()) {
+            throw new provider_failure('connection', false);
+        }
+        $status = (int) ($this->curl->get_info()['http_code'] ?? 0);
+        $json = is_string($response) ? json_decode($response, true) : null;
+        if (in_array($status, [400, 422], true) || isset($json['error'])) {
+            $code = $json['error']['code'] ?? null;
+            $category = match ($code) {
+                'moderation_blocked', 'content_policy_violation' => 'moderation',
+                'model_not_found' => 'model_unavailable',
+                default => 'request_rejected',
+            };
+            throw new provider_failure($category, false, null, $status ?: null);
+        }
+        $image = $json['data'][0]['b64_json'] ?? null;
+        if (!is_string($image) || $image === '') {
+            throw new provider_failure('invalid_image', false, null, $status ?: null);
+        }
+
+        return new image_generation_request($payload, $json, $image, 0, 0);
     }
 
     /**
@@ -446,7 +464,7 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
             $json = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
 
             if (!isset($json['text'])) {
-                throw new \Exception('Missing text in OpenAI transcription response. OpenAI response: ' . $response);
+                throw new \Exception('Missing text in OpenAI transcription response.');
             }
 
             $transcription = new transcription(
@@ -462,10 +480,7 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
                 $json['usage']['completion_tokens'] ?? 0
             );
         } catch (\Throwable $t) {
-            throw new invalid_provider_instance_response(
-                'Invalid response from OpenAI: ' . $t->getMessage(),
-                previous: $t
-            );
+            throw new invalid_provider_instance_response('Invalid response from OpenAI.');
         } finally {
             // Reset headers back to JSON
             $this->curl->resetHeader();
@@ -489,7 +504,7 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
         $voice = $this->tts_voice !== '' ? $this->tts_voice : self::TTS_DEFAULT_VOICE;
         if (!in_array($voice, self::TTS_ALLOWED_VOICES, true)) {
             throw new invalid_provider_instance_configuration(
-                'TTS voice "' . $voice . '" is not supported by OpenAI. Allowed: '
+                'TTS voice is not supported by OpenAI. Allowed: '
                     . implode(', ', self::TTS_ALLOWED_VOICES)
             );
         }
@@ -497,7 +512,7 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
         $format = $this->tts_format !== '' ? $this->tts_format : self::TTS_DEFAULT_FORMAT;
         if (!in_array($format, self::TTS_ALLOWED_FORMATS, true)) {
             throw new invalid_provider_instance_configuration(
-                'TTS format "' . $format . '" is not supported by OpenAI. Allowed: '
+                'TTS format is not supported by OpenAI. Allowed: '
                     . implode(', ', self::TTS_ALLOWED_FORMATS)
             );
         }
@@ -519,7 +534,7 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
             // with an "error" key, the API rejected the request — surface that.
             $decoded = json_decode($response, true);
             if (is_array($decoded) && isset($decoded['error'])) {
-                throw new \Exception('OpenAI TTS error: ' . json_encode($decoded['error']));
+                throw new \Exception('OpenAI TTS request failed.');
             }
 
             if ($response === '' || $response === false) {
@@ -534,10 +549,7 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
                 0
             );
         } catch (\Throwable $t) {
-            throw new invalid_provider_instance_response(
-                'Invalid response from OpenAI: ' . $t->getMessage(),
-                previous: $t
-            );
+            throw new invalid_provider_instance_response('Invalid response from OpenAI.');
         }
     }
 }

@@ -1,4 +1,5 @@
 <?php
+$string['task:scrub_usage_payloads'] = 'Eliminar los datos caducados de solicitudes y respuestas del registro de uso de IA';
 
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Número máximo de tokens de salida';
@@ -112,10 +113,10 @@ $string['mxaimanager:manage_configuration'] = 'Gestionar la configuración de Mo
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs'] = 'Esta tabla almacena los registros de uso de acciones de funciones del plugin Moxis AI Manager.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:id'] = 'ID';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:feature_id'] = 'El ID de la función de IA que se utilizó.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'La petición JSON enviada al proveedor de IA.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'La respuesta JSON recibida del proveedor de IA.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'Datos históricos de solicitudes; los registros nuevos no contienen el contenido de las solicitudes.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'Datos históricos de respuestas; los registros nuevos no contienen el contenido de las respuestas.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:input_tokens'] = 'El número de tokens de entrada usados en la petición.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:output_tokens'] = 'El número de tokens de salida recibidos en la respuesta.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'El ID de sesión asociado a la petición.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'Un identificador opaco utilizado para relacionar peticiones.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:user_id'] = 'El ID del usuario que realizó la petición.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:timecreated'] = 'La marca de tiempo en la que se creó la entrada del registro.';

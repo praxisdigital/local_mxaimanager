@@ -1,6 +1,8 @@
 <?php
 
+
 $string['pluginname'] = 'Moxis AI Manager';
+$string['task:scrub_usage_payloads'] = 'Remove expired AI usage request and response data';
 
 // Manage Providers
 $string['manage:info'] = "<p>These settings will make it possible for you to define which AI providers (OpenAI, Mistral, eg.) are available on your site.</p><p>You'll also be able to configure:</p><ul><li>Which provider instance should be used by default.</li><li>Which model a provider instance should use by default.</li><li>Which model and/or just which provider instance should be used for a specific AI feature in your AI plugin.</li></ul>";
@@ -112,10 +114,10 @@ $string['mxaimanager:manage_configuration'] = 'Manage Moxis AI Manager configura
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs'] = 'This table stores logs of feature action usage for the Moxis AI Manager plugin.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:id'] = 'ID';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:feature_id'] = 'The ID of the AI feature that was used.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'The JSON request sent to the AI provider.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'The JSON response received from the AI provider.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'Historical request data; new usage logs contain no request content.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'Historical response data; new usage logs contain no response content.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:input_tokens'] = 'The number of input tokens used in the request.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:output_tokens'] = 'The number of output tokens received in the response.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'The session ID associated with the request.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'An opaque identifier used to correlate related requests.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:user_id'] = 'The ID of the user who made the request.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:timecreated'] = 'The timestamp when the log entry was created.';

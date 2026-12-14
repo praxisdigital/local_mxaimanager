@@ -5,11 +5,13 @@ namespace local_mxaimanager\unit\app\ai\provider;
 defined('MOODLE_INTERNAL') || die();
 
 use local_mxaimanager\app\ai\provider\tool_transport;
+use local_mxaimanager\app\ai\provider\completion_options;
 use local_mxaimanager\app\ai\provider\providers\openai;
 use local_mxaimanager\app\ai\provider\providers\mistral;
 use local_mxaimanager\app\ai\provider\providers\nebius;
 use local_mxaimanager\app\ai\provider\providers\ollama;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_response;
+use local_mxaimanager\app\exceptions\provider_failure;
 use local_mxaimanager\app\exceptions\unsupported_tool_completion;
 use local_mxaimanager\app\factory;
 
@@ -93,7 +95,9 @@ class tool_transport_test extends \base_testcase
             '{"error":"model does not support tools"}',
             '{"message":{"content":"done"},"done_reason":"stop"}'
         );
-        $curl->method('get_info')->willReturnOnConsecutiveCalls(['http_code' => 400], ['http_code' => 200]);
+        $curl->method('get_info')->willReturnOnConsecutiveCalls(
+            ['http_code' => 400], ['http_code' => 400], ['http_code' => 200], ['http_code' => 200]
+        );
         $tools = [['name' => 'test', 'description' => '', 'parameters' => ['type' => 'object']]];
         try {
             $adapter->complete([], $tools);
@@ -132,6 +136,72 @@ class tool_transport_test extends \base_testcase
         $config = ['base_url' => 'https://example.test', 'api_key' => 'secret', 'chat_model' => 'model'];
         $adapter = tool_transport::for_provider(new openai($factory, $config), $factory, $config);
         $curl->method('post')->willReturn('{"choices":[{"message":{"tool_calls":[{"id":"a","function":{"name":"x","arguments":"[1]"}}]}}]}');
+        $this->expectException(invalid_provider_instance_response::class);
+        $adapter->complete([], []);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('providers')]
+    public function test_detailed_options(string $class, bool $isollama): void
+    {
+        $curl = $this->createMock(\curl::class);
+        $factory = $this->createMock(factory::class);
+        $factory->method('curl')->willReturn($curl);
+        $config = ['base_url' => 'https://example.test', 'api_key' => 'fixture', 'chat_model' => 'model', 'max_tokens' => 50];
+        $adapter = tool_transport::for_provider(new $class($factory, $config), $factory, $config);
+        $curl->expects($this->once())->method('post')->with(
+            $this->anything(),
+            $this->callback(function ($body) use ($class, $isollama) {
+                $payload = json_decode($body, true);
+                if ($isollama) {
+                    $this->assertSame(100, $payload['options']['num_predict']);
+                } elseif ($class === openai::class) {
+                    $this->assertSame(100, $payload['max_completion_tokens']);
+                    $this->assertSame('cache-key', $payload['prompt_cache_key']);
+                    $this->assertSame('24h', $payload['prompt_cache_retention']);
+                } else {
+                    $this->assertSame(50, $payload['max_tokens']);
+                }
+                if ($class === openai::class || $class === mistral::class) {
+                    $this->assertTrue($payload['parallel_tool_calls']);
+                } else {
+                    $this->assertArrayNotHasKey('parallel_tool_calls', $payload);
+                }
+                if ($class !== openai::class) {
+                    $this->assertArrayNotHasKey('prompt_cache_key', $payload);
+                    $this->assertArrayNotHasKey('prompt_cache_retention', $payload);
+                }
+                return true;
+            }),
+            ['CURLOPT_TIMEOUT' => 15]
+        )->willReturn($isollama ? '{"message":{"content":"done"}}' : '{"choices":[{"message":{"content":"done"}}]}');
+        $adapter->complete_detailed([], [['name' => 'test']], new completion_options(
+            max_output_tokens: 100, timeout_seconds: 15, cache_key: 'cache-key',
+            cache_retention: '24h', parallel_tool_calls: true
+        ));
+    }
+
+    public function test_classified_failure_is_not_wrapped(): void
+    {
+        $curl = $this->createMock(\curl::class);
+        $factory = $this->createMock(factory::class);
+        $factory->method('curl')->willReturn($curl);
+        $config = ['base_url' => 'https://example.test', 'api_key' => 'fixture', 'chat_model' => 'model'];
+        $adapter = tool_transport::for_provider(new openai($factory, $config), $factory, $config);
+        $curl->method('post')->willReturn('not json');
+        $curl->method('get_info')->willReturn(['http_code' => 503]);
+        $this->expectException(provider_failure::class);
+        $adapter->complete([], []);
+    }
+
+    public function test_duplicate_tool_call_ids_fail(): void
+    {
+        $curl = $this->createMock(\curl::class);
+        $factory = $this->createMock(factory::class);
+        $factory->method('curl')->willReturn($curl);
+        $config = ['base_url' => 'https://example.test', 'api_key' => 'fixture', 'chat_model' => 'model'];
+        $adapter = tool_transport::for_provider(new openai($factory, $config), $factory, $config);
+        $call = ['id' => 'duplicate', 'function' => ['name' => 'x', 'arguments' => '{}']];
+        $curl->method('post')->willReturn(json_encode(['choices' => [['message' => ['tool_calls' => [$call, $call]]]]]));
         $this->expectException(invalid_provider_instance_response::class);
         $adapter->complete([], []);
     }

@@ -1,4 +1,5 @@
 <?php
+$string['task:scrub_usage_payloads'] = 'Fjern udløbne forespørgsels- og svardata fra AI-brugsloggen';
 
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Maksimalt antal outputtokens';
@@ -112,10 +113,10 @@ $string['mxaimanager:manage_configuration'] = 'Manage Moxis AI Manager configura
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs'] = 'Denne tabel gemmer logfiler over brugen af funktionshandlinger for Moxis AI Manager-pluginet.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:id'] = 'ID';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:feature_id'] = 'AI Funktions ID';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'Forespørgsels JSON sendt til AI provideren.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'Respons JSON modtaget fra AI provideren.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'Historiske forespørgselsdata; nye brugslogge indeholder ikke forespørgselsindhold.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'Historiske svardata; nye brugslogge indeholder ikke svarindhold.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:input_tokens'] = 'Antallet af input tokens brugt i forespørgslen.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:output_tokens'] = 'Antallet af output tokens modtaget i responsen.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'Brugersessions ID forbundet med forespørgslen.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'En uigennemsigtig identifikator til at sammenkæde relaterede forespørgsler.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:user_id'] = 'Brugers ID, der foretog forespørgslen.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:timecreated'] = 'Tidsstempel for, hvornår logposten blev oprettet.';

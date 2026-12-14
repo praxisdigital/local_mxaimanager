@@ -99,5 +99,14 @@ function xmldb_local_mxaimanager_upgrade($oldversion): bool
         }
     }
 
+    if ($oldversion < 2026121400) {
+        // Historical values may contain live session credentials. Preserve the logs,
+        // but replace every old identifier with a non-secret marker.
+        $DB->set_field('local_mxaimanager_feature_action_usage_logs', 'session_id', 'legacy-cleared', []);
+        unset_config('log_level', 'local_mxaimanager');
+        unset_config('debug_expires', 'local_mxaimanager');
+        upgrade_plugin_savepoint(true, 2026121400, 'local', 'mxaimanager');
+    }
+
     return true;
 }

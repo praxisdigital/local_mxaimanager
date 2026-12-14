@@ -1,4 +1,5 @@
 <?php
+$string['task:scrub_usage_payloads'] = 'Ta bort utgångna förfrågnings- och svarsdata från AI-användningsloggen';
 
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Maximalt antal utdatatoken';
@@ -112,10 +113,10 @@ $string['mxaimanager:manage_configuration'] = 'Hantera konfigurationen för Moxi
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs'] = 'Denna tabell lagrar loggar över användning av funktionsåtgärder för tillägget Moxis AI Manager.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:id'] = 'ID';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:feature_id'] = 'ID för den AI-funktion som användes.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'JSON-förfrågan som skickades till AI-leverantören.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'JSON-svar som mottogs från AI-leverantören.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'Historiska förfrågningsdata; nya användningsloggar innehåller inget förfrågningsinnehåll.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'Historiska svarsdata; nya användningsloggar innehåller inget svarsinnehåll.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:input_tokens'] = 'Antalet indatatokens som användes i förfrågan.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:output_tokens'] = 'Antalet utdatatokens som mottogs i svaret.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'Sessions-ID som är kopplat till förfrågan.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'En opak identifierare som används för att koppla samman relaterade förfrågningar.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:user_id'] = 'ID för användaren som gjorde förfrågan.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:timecreated'] = 'Tidsstämpeln när loggposten skapades.';

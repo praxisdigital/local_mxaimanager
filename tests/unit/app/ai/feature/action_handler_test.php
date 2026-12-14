@@ -172,6 +172,7 @@ class action_handler_test extends base_testcase
     {
         // Create minimal mocks needed
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
         $handler_mock = $this->createMock(chat_completion::class);
 
         // Mock the protected provider instantiation method
@@ -213,6 +214,7 @@ class action_handler_test extends base_testcase
 
         // Setup minimal mocks
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
 
         // Mock handler instantiation
         $handler = $this->getMockBuilder(action_handler::class)
@@ -238,6 +240,7 @@ class action_handler_test extends base_testcase
     {
         // Create minimal mocks needed
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
         $handler_mock = $this->createMock(create_embedding::class);
 
         // Mock the protected provider instantiation method
@@ -299,6 +302,7 @@ class action_handler_test extends base_testcase
 
         // Setup minimal mocks
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
 
         // Mock handler instantiation
         $handler = $this->getMockBuilder(action_handler::class)
@@ -322,6 +326,7 @@ class action_handler_test extends base_testcase
     {
         // Create minimal mocks needed
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
         $handler_mock = $this->createMock(chat_completion::class);
 
         // Mock the protected provider instantiation method
@@ -359,6 +364,7 @@ class action_handler_test extends base_testcase
     {
         // Create minimal mocks needed
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
         $handler_mock = $this->createMock(chat_completion::class);
 
         // Mock the protected provider instantiation method
@@ -394,6 +400,7 @@ class action_handler_test extends base_testcase
     {
         // Create minimal mocks needed
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
         $handler_mock = $this->createMock(chat_completion::class);
 
         // Mock the protected provider instantiation method
@@ -438,6 +445,7 @@ class action_handler_test extends base_testcase
     {
         // Create minimal mocks needed
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
         $handler_mock = $this->createMock(chat_completion::class);
 
         // Mock the protected provider instantiation method
@@ -482,6 +490,7 @@ class action_handler_test extends base_testcase
     {
         // Create minimal mocks needed
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
         $handler_mock = $this->createMock(chat_completion::class);
 
         // Mock the protected provider instantiation method
@@ -513,6 +522,7 @@ class action_handler_test extends base_testcase
     {
         // Create minimal mocks needed
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
         $handler_mock = $this->createMock(chat_completion::class);
 
         // Mock the protected provider instantiation method
@@ -545,6 +555,7 @@ class action_handler_test extends base_testcase
     {
         // Create minimal mocks needed
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
         $handler_mock = $this->createMock(chat_completion::class);
 
         // Mock the protected provider instantiation method
@@ -576,6 +587,7 @@ class action_handler_test extends base_testcase
     {
         // Create minimal mocks needed
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
         $handler_mock = $this->createMock(chat_completion::class);
 
         // Mock the protected provider instantiation method
@@ -607,6 +619,7 @@ class action_handler_test extends base_testcase
     {
         // Create minimal mocks needed
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
         $handler_mock = $this->createMock(chat_completion::class);
 
         // Mock the protected provider instantiation method
@@ -641,6 +654,7 @@ class action_handler_test extends base_testcase
     public function test_create_audio_success(): void
     {
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
         $provider_handler_mock = $this->createMock(create_audio::class);
 
         $handler = $this->getMockBuilder(action_handler::class)
@@ -676,6 +690,7 @@ class action_handler_test extends base_testcase
         $handler_instance = new MockHandlerWithoutInterface();
 
         $base_factory_mock = $this->createMock(base_factory::class);
+        $base_factory_mock->method('user')->willReturn((object) ['id' => 42]);
 
         $handler = $this->getMockBuilder(action_handler::class)
             ->setConstructorArgs([$base_factory_mock])

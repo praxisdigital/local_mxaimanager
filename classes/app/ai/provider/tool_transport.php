@@ -10,6 +10,7 @@ use local_mxaimanager\app\ai\provider\providers\ollama;
 use local_mxaimanager\app\ai\provider\providers\openai;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_configuration;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_response;
+use local_mxaimanager\app\exceptions\provider_failure;
 use local_mxaimanager\app\exceptions\unsupported_tool_completion;
 use local_mxaimanager\app\factory;
 
@@ -45,6 +46,11 @@ class tool_transport
 
     public function complete(array $messages, array $tools): tool_completion_request
     {
+        return $this->complete_detailed($messages, $tools, new completion_options());
+    }
+
+    public function complete_detailed(array $messages, array $tools, completion_options $options): tool_completion_request
+    {
         $model = $this->config['chat_model'] ?? '';
         if ($model === '') {
             throw new invalid_provider_instance_configuration('Chat model is not configured');
@@ -56,12 +62,32 @@ class tool_transport
         if ($this->nebius) {
             $payload['max_tokens'] = (int) (($this->config['max_tokens'] ?? '') ?: 32000);
         }
+        if ($options->max_output_tokens !== null) {
+            if ($this->ollama) {
+                $payload['options']['num_predict'] = $options->max_output_tokens;
+            } elseif ($this->openai) {
+                $payload['max_completion_tokens'] = $options->max_output_tokens;
+            } else {
+                $configured = (int) ($this->config['max_tokens'] ?? 0);
+                $payload['max_tokens'] = $configured > 0
+                    ? min($configured, $options->max_output_tokens)
+                    : ($this->nebius ? min($payload['max_tokens'], $options->max_output_tokens) : $options->max_output_tokens);
+            }
+        }
+        if ($this->openai) {
+            if ($options->cache_key !== null) {
+                $payload['prompt_cache_key'] = $options->cache_key;
+            }
+            if ($options->cache_retention !== null) {
+                $payload['prompt_cache_retention'] = $options->cache_retention;
+            }
+        }
         if ($tools !== []) {
             $payload['tools'] = array_map(static function (array $tool): array {
                 return ['type' => 'function', 'function' => $tool];
             }, $tools);
             if ($this->single_call_option) {
-                $payload['parallel_tool_calls'] = false;
+                $payload['parallel_tool_calls'] = $options->parallel_tool_calls;
             }
         }
 
@@ -72,7 +98,9 @@ class tool_transport
         ]);
         $url = rtrim($this->config['base_url'], '/') . ($this->ollama ? '/api/chat' : '/v1/chat/completions');
         try {
-            $response = $curl->post($url, json_encode($payload, JSON_THROW_ON_ERROR));
+            $postoptions = $options->timeout_seconds === null ? [] : ['CURLOPT_TIMEOUT' => $options->timeout_seconds];
+            $response = $curl->post($url, json_encode($payload, JSON_THROW_ON_ERROR), $postoptions);
+            provider_failure::check($curl, $response);
             $json = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
             $info = $curl->get_info();
             $status = (int) ($info['http_code'] ?? 0);
@@ -125,7 +153,7 @@ class tool_transport
                 $calls = $this->read_calls($message->tool_calls ?? []);
             }
             return new tool_completion_request($payload, $json, $content, $calls, (int) $input, (int) $output, $finish);
-        } catch (unsupported_tool_completion $e) {
+        } catch (unsupported_tool_completion | provider_failure $e) {
             throw $e;
         } catch (\Throwable $e) {
             throw new invalid_provider_instance_response('Invalid tool completion response: ' . $e->getMessage(), previous: $e);

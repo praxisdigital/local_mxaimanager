@@ -9,6 +9,10 @@ defined('MOODLE_INTERNAL') || die();
 // @codeCoverageIgnoreEnd
 
 use local_mxaimanager\app\ai\provider\message;
+use local_mxaimanager\app\ai\provider\completion_capabilities;
+use local_mxaimanager\app\ai\provider\completion_options;
+use local_mxaimanager\app\ai\provider\completion_result;
+use local_mxaimanager\app\ai\provider\providers\interfaces\chat_completion;
 use local_mxaimanager\app\ai\provider\create_transcription_request;
 use local_mxaimanager\app\ai\provider\transcription;
 use local_mxaimanager\app\ai\provider\tool_chat_request;
@@ -59,6 +63,62 @@ class handler
             $json_schema,
             $provider_id,
             $config_json
+        );
+    }
+
+    public function completion_capabilities(): completion_capabilities
+    {
+        return $this->action_handler->completion_capabilities(
+            ...$this->provider_resolver->get_provider_and_config(chat_completion::class)
+        );
+    }
+
+    /**
+     * Return only the configured chat provider and model, never its credentials or other settings.
+     * Unknown providers are not assumed to use the built-in chat_model configuration.
+     *
+     * @return array{provider: string, model: string}|null
+     */
+    public function chat_identity(): ?array
+    {
+        try {
+            [$id, $config] = $this->provider_resolver->get_provider_and_config(chat_completion::class);
+            $class = $this->base_factory->ai()->provider()->repository()->get_by_id($id)->get_classname();
+            $supported = [
+                \local_mxaimanager\app\ai\provider\providers\openai::class => 'openai',
+                \local_mxaimanager\app\ai\provider\providers\ollama::class => 'ollama',
+                \local_mxaimanager\app\ai\provider\providers\mistral::class => 'mistral',
+                \local_mxaimanager\app\ai\provider\providers\nebius::class => 'nebius',
+            ];
+            $model = $config['chat_model'] ?? null;
+            if (!isset($supported[$class]) || !is_string($model) ||
+                    !preg_match('/\A[A-Za-z0-9][A-Za-z0-9._:\/-]{0,127}\z/D', $model)) {
+                return null;
+            }
+            return ['provider' => $supported[$class], 'model' => $model];
+        } catch (\Throwable $error) {
+            return null;
+        }
+    }
+
+    public function chat_completion_detailed(
+        array $messages,
+        bool $json_mode = false,
+        ?array $json_schema = null,
+        ?completion_options $options = null
+    ): completion_result {
+        [$id, $config] = $this->provider_resolver->get_provider_and_config(chat_completion::class);
+        return $this->action_handler->chat_completion_detailed(
+            $this->feature, $messages, $json_mode, $json_schema, $id, $config, $options ?? new completion_options()
+        );
+    }
+
+    public function complete_detailed(tool_chat_request $request, ?completion_options $options = null): completion_result
+    {
+        [$id, $config] = $this->provider_resolver->get_provider_and_config(chat_completion::class);
+        return $this->action_handler->complete_tools_detailed(
+            $this->feature, $request->messages, $request->tools, $request->binding, $id, $config,
+            $options ?? new completion_options()
         );
     }
 

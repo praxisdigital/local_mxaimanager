@@ -1,4 +1,5 @@
 <?php
+$string['task:scrub_usage_payloads'] = 'Poista vanhentuneet tekoälyn käyttölokin pyyntö- ja vastaustiedot';
 
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Tulostokenien enimmäismäärä';
@@ -112,10 +113,10 @@ $string['mxaimanager:manage_configuration'] = 'Hallitse Moxis AI Manager -määr
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs'] = 'Tähän tauluun tallennetaan Moxis AI Manager -lisäosan ominaisuuskäytön lokit.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:id'] = 'Tunnus';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:feature_id'] = 'Käytetyn tekoälyominaisuuden tunnus.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'Tekoälypalveluntarjoajalle lähetetty JSON-pyyntö.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'Tekoälypalveluntarjoajalta vastaanotettu JSON-vastaus.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'Aiemmat pyyntötiedot; uudet käyttölokit eivät sisällä pyyntöjen sisältöä.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'Aiemmat vastaustiedot; uudet käyttölokit eivät sisällä vastausten sisältöä.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:input_tokens'] = 'Pyynnössä käytettyjen syötetokenien määrä.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:output_tokens'] = 'Vastauksessa vastaanotettujen tulostetokenien määrä.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'Pyyntöön liittyvä istuntotunnus.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'Läpinäkymätön tunniste, jota käytetään toisiinsa liittyvien pyyntöjen yhdistämiseen.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:user_id'] = 'Pyynnön tehneen käyttäjän tunnus.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:timecreated'] = 'Aikaleima, jolloin lokimerkintä luotiin.';

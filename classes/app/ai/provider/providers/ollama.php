@@ -12,10 +12,12 @@ use local_mxaimanager\app\ai\provider\chat_completion_request;
 use local_mxaimanager\app\ai\provider\create_embedding_request;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_configuration;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_response;
+use local_mxaimanager\app\exceptions\provider_failure;
 use local_mxaimanager\app\factory as base_factory;
 
-class ollama extends provider implements interfaces\chat_completion, interfaces\create_embedding
+class ollama extends provider implements interfaces\chat_completion, interfaces\create_embedding, interfaces\configurable_chat
 {
+    use chat_options;
     private \curl $curl;
     private string $base_url;
     private string $api_key;
@@ -150,6 +152,9 @@ class ollama extends provider implements interfaces\chat_completion, interfaces\
             'stream' => false,
             'messages' => $messages,
         ];
+        if ($this->completion_options?->max_output_tokens !== null) {
+            $payload['options']['num_predict'] = $this->completion_options->max_output_tokens;
+        }
 
         if ($json_schema !== null) {
             $payload['format'] = $json_schema;
@@ -158,27 +163,26 @@ class ollama extends provider implements interfaces\chat_completion, interfaces\
         }
 
         try {
-            $response = $this->curl->post("{$this->base_url}/api/chat", json_encode($payload, JSON_THROW_ON_ERROR));
+            $response = $this->post_chat("{$this->base_url}/api/chat", json_encode($payload, JSON_THROW_ON_ERROR));
 
             $json = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
 
             if (!isset($json['message']['content'])) {
-                throw new \Exception('Missing content in Ollama response. Ollama response: ' . $response);
+                throw new \Exception('Missing content in Ollama response.');
             }
 
             return new chat_completion_request(
                 $payload,
                 $json,
                 $json['message']['content'],
-                $json['prompt-eval-count'],
-                $json['eval-count'],
+                $json['prompt_eval_count'] ?? $json['prompt-eval-count'] ?? 0,
+                $json['eval_count'] ?? $json['eval-count'] ?? 0,
                 $json['done_reason'] ?? 'stop'
             );
+        } catch (provider_failure $t) {
+            throw $t;
         } catch (\Throwable $t) {
-            throw new invalid_provider_instance_response(
-                'Invalid response from Ollama: ' . $t->getMessage(),
-                previous: $t
-            );
+            throw new invalid_provider_instance_response('Invalid response from Ollama.');
         }
     }
 
@@ -206,7 +210,7 @@ class ollama extends provider implements interfaces\chat_completion, interfaces\
             $json = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
 
             if (!isset($json['embeddings'][0])) {
-                throw new \Exception('Missing embedding data in Ollama response. Ollama response: ' . $response);
+                throw new \Exception('Missing embedding data in Ollama response.');
             }
 
             return new create_embedding_request(
@@ -217,10 +221,7 @@ class ollama extends provider implements interfaces\chat_completion, interfaces\
                 0 // Ollama does not provide completion eval count for embeddings
             );
         } catch (\Throwable $t) {
-            throw new invalid_provider_instance_response(
-                'Invalid response from Ollama: ' . $t->getMessage(),
-                previous: $t
-            );
+            throw new invalid_provider_instance_response('Invalid response from Ollama.');
         }
     }
 }

@@ -16,6 +16,7 @@ use local_mxaimanager\app\ai\provider\providers\interfaces\create_embedding;
 use local_mxaimanager\app\ai\provider\providers\interfaces\create_image;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_configuration;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_response;
+use local_mxaimanager\app\exceptions\provider_failure;
 use PHPUnit\Framework\MockObject\MockObject;
 
 class openai_test extends \base_testcase
@@ -494,10 +495,46 @@ class openai_test extends \base_testcase
             $json_config
         );
 
-        $this->expectException(\Exception::class);
-        $this->expectExceptionMessage('Connection failed');
+        $this->expectException(provider_failure::class);
+        $this->expectExceptionMessage('Provider request failed: connection');
 
         $provider->create_image('A test image', true);
+    }
+
+    public static function image_errors(): array
+    {
+        return [
+            [0, 28, '', 'timeout'],
+            [0, 7, '', 'connection'],
+            [403, 0, '', 'auth'],
+            [404, 0, 'model_not_found', 'model_unavailable'],
+            [429, 0, 'insufficient_quota', 'quota'],
+            [429, 0, '', 'rate_limit'],
+            [503, 0, '', 'server_error'],
+            [400, 0, 'moderation_blocked', 'moderation'],
+            [422, 0, 'unknown', 'request_rejected'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('image_errors')]
+    public function test_create_image_classifies_errors_without_replay(int $http, int $errno, string $code, string $category): void
+    {
+        $this->mock_curl->method('get_info')->willReturn(['http_code' => $http]);
+        $this->mock_curl->method('get_errno')->willReturn($errno);
+        $this->mock_curl->expects($this->once())->method('post')->willReturn(json_encode([
+            'error' => ['code' => $code, 'message' => 'private payload'],
+        ]));
+        $provider = new \local_mxaimanager\app\ai\provider\providers\openai($this->mock_base_factory, [
+            'base_url' => 'https://example.invalid', 'api_key' => 'test-only', 'image_model' => 'test-image',
+        ]);
+        try {
+            $provider->create_image('example', true);
+            self::fail('Expected image failure');
+        } catch (provider_failure $error) {
+            self::assertSame($category, $error->category);
+            self::assertFalse($error->retryable);
+            self::assertStringNotContainsString('private payload', $error->getMessage());
+        }
     }
 
     public function test_create_image_invalid_response(): void

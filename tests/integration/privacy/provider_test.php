@@ -33,7 +33,7 @@ class provider_test extends \advanced_testcase
             'response_json' => json_encode(['response' => 'Test response 1']),
             'input_tokens' => 10,
             'output_tokens' => 20,
-            'session_id' => session_id(),
+            'session_id' => 'raw-legacy-session-credential',
             'user_id' => $this->user1->id,
             'timecreated' => time(),
         ]);
@@ -43,7 +43,7 @@ class provider_test extends \advanced_testcase
             'response_json' => json_encode(['response' => 'Test response 2']),
             'input_tokens' => 15,
             'output_tokens' => 25,
-            'session_id' => session_id(),
+            'session_id' => 'another-legacy-session-credential',
             'user_id' => $this->user2->id,
             'timecreated' => time(),
         ]);
@@ -58,7 +58,7 @@ class provider_test extends \advanced_testcase
         $collection = provider::get_metadata($collection)->get_collection()[0];
         $privatefields = $collection->get_privacy_fields();
 
-        self::assertEquals('local_mxaimanager\\local_mxaimanager_feature_action_usage_logs', $collection->get_name());
+        self::assertEquals('local_mxaimanager_feature_action_usage_logs', $collection->get_name());
         self::assertEquals(
             'privacy:metadata:local_mxaimanager_feature_action_usage_logs:user_id',
             $privatefields['user_id']
@@ -104,8 +104,20 @@ class provider_test extends \advanced_testcase
 
     public function test_export_user_data(): void
     {
+        global $DB;
+        $firstid = $DB->get_field('local_mxaimanager_feature_action_usage_logs', 'id', ['user_id' => $this->user1->id]);
+        $secondid = $DB->insert_record('local_mxaimanager_feature_action_usage_logs', [
+            'feature_id' => 3,
+            'request_json' => '{"prompt":"second"}',
+            'response_json' => '{"response":"second"}',
+            'input_tokens' => 1,
+            'output_tokens' => 2,
+            'session_id' => 'second-secret',
+            'user_id' => $this->user1->id,
+            'timecreated' => time(),
+        ]);
         $exported_data1 = writer::with_context(\context_user::instance($this->user1->id))
-            ->get_data(['local_mxaimanager']);
+            ->get_data(['local_mxaimanager', (string)$firstid]);
         $this->assertEquals(0, count($exported_data1));
 
         $contextlist = new approved_contextlist(
@@ -117,13 +129,63 @@ class provider_test extends \advanced_testcase
         provider::export_user_data($contextlist);
 
         $exported_data = writer::with_context(\context_user::instance($this->user1->id))
-            ->get_data(['local_mxaimanager']);
+            ->get_data(['local_mxaimanager', (string)$firstid]);
 
         $this->assertNotEmpty($exported_data);
+        $this->assertFalse(property_exists($exported_data, 'session_id'));
+        $this->assertStringNotContainsString('raw-legacy-session-credential', json_encode($exported_data));
+        $this->assertSame(json_encode(['prompt' => 'Test prompt 1']), $exported_data->request_json);
         $this->assertEquals(
             $this->user1->id,
             $exported_data->user_id
         );
+        $second = writer::with_context(\context_user::instance($this->user1->id))
+            ->get_data(['local_mxaimanager', (string)$secondid]);
+        $this->assertSame('{"prompt":"second"}', $second->request_json);
+        $this->assertFalse(property_exists($second, 'session_id'));
+        $this->assertStringNotContainsString('second-secret', json_encode($second));
+    }
+
+    public function test_contexts_restrict_export_and_deletion(): void
+    {
+        global $DB;
+        $table = 'local_mxaimanager_feature_action_usage_logs';
+        $id = $DB->get_field($table, 'id', ['user_id' => $this->user1->id]);
+        $othercontext = \context_user::instance($this->user2->id);
+        $systemcontext = \context_system::instance();
+        $coursecontext = \context_course::instance($this->course1->id);
+        $contexts = new approved_contextlist($this->user1, 'local_mxaimanager', [
+            $othercontext->id, $systemcontext->id, $coursecontext->id,
+        ]);
+        provider::export_user_data($contexts);
+        foreach ([$othercontext, $systemcontext, $coursecontext] as $context) {
+            $this->assertEmpty((array)writer::with_context($context)->get_data(['local_mxaimanager', (string)$id]));
+        }
+        provider::delete_data_for_user($contexts);
+        provider::delete_data_for_all_users_in_context($systemcontext);
+        provider::delete_data_for_users(new approved_userlist($systemcontext, 'local_mxaimanager', [$this->user1->id]));
+        provider::delete_data_for_users(new approved_userlist($othercontext, 'local_mxaimanager', [$this->user1->id]));
+        $this->assertCount(2, $DB->get_records($table));
+
+        provider::delete_data_for_user(new approved_contextlist(
+            $this->user1,
+            'local_mxaimanager',
+            [\context_user::instance($this->user1->id)->id]
+        ));
+        $this->assertFalse($DB->record_exists($table, ['user_id' => $this->user1->id]));
+        $this->assertTrue($DB->record_exists($table, ['user_id' => $this->user2->id]));
+    }
+
+    public function test_delete_userlist_only_deletes_user_in_context(): void
+    {
+        global $DB;
+        provider::delete_data_for_users(new approved_userlist(
+            \context_user::instance($this->user1->id),
+            'local_mxaimanager',
+            [$this->user1->id, $this->user2->id]
+        ));
+        $this->assertFalse($DB->record_exists('local_mxaimanager_feature_action_usage_logs', ['user_id' => $this->user1->id]));
+        $this->assertTrue($DB->record_exists('local_mxaimanager_feature_action_usage_logs', ['user_id' => $this->user2->id]));
     }
 
     public function test_delete_data_for_users(): void

@@ -14,11 +14,13 @@ use local_mxaimanager\app\ai\provider\create_transcription_request;
 use local_mxaimanager\app\ai\provider\transcription;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_configuration;
 use local_mxaimanager\app\exceptions\invalid_provider_instance_response;
+use local_mxaimanager\app\exceptions\provider_failure;
 use local_mxaimanager\app\factory as base_factory;
 
 class mistral extends provider implements interfaces\chat_completion, interfaces\create_embedding,
-                                          interfaces\create_transcription
+                                          interfaces\create_transcription, interfaces\configurable_chat
 {
+    use chat_options;
     private \curl $curl;
     private string $base_url;
     private string $api_key;
@@ -182,6 +184,9 @@ class mistral extends provider implements interfaces\chat_completion, interfaces
             'model' => $this->chat_model,
             'messages' => $messages,
         ];
+        if ($this->completion_options?->max_output_tokens !== null) {
+            $payload['max_tokens'] = $this->completion_options->max_output_tokens;
+        }
 
         if ($json_schema !== null) {
             $payload['response_format'] = [
@@ -198,7 +203,7 @@ class mistral extends provider implements interfaces\chat_completion, interfaces
         }
 
         try {
-            $response = $this->curl->post(
+            $response = $this->post_chat(
                 "{$this->base_url}/v1/chat/completions",
                 json_encode($payload, JSON_THROW_ON_ERROR)
             );
@@ -206,7 +211,7 @@ class mistral extends provider implements interfaces\chat_completion, interfaces
             $json = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
 
             if (!isset($json['choices'][0]['message']['content'])) {
-                throw new \Exception('Missing content in Mistral response. Mistral response: ' . $response);
+                throw new \Exception('Missing content in Mistral response.');
             }
 
             return new chat_completion_request(
@@ -214,15 +219,14 @@ class mistral extends provider implements interfaces\chat_completion, interfaces
                 $json,
                 // Reasoning models return a list of chunks (thinking + text), not a string.
                 $this->content_to_text($json['choices'][0]['message']['content']),
-                $json['usage']['prompt_tokens'],
-                $json['usage']['completion_tokens'],
+                $json['usage']['prompt_tokens'] ?? 0,
+                $json['usage']['completion_tokens'] ?? 0,
                 $json['choices'][0]['finish_reason'] ?? 'stop'
             );
+        } catch (provider_failure $t) {
+            throw $t;
         } catch (\Throwable $t) {
-            throw new invalid_provider_instance_response(
-                'Invalid response from Mistral: ' . $t->getMessage(),
-                previous: $t
-            );
+            throw new invalid_provider_instance_response('Invalid response from Mistral.');
         }
     }
 
@@ -273,7 +277,7 @@ class mistral extends provider implements interfaces\chat_completion, interfaces
             $json = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
 
             if (!isset($json['data'][0]['embedding'])) {
-                throw new \Exception('Missing embedding data in Mistral response. Mistral response: ' . $response);
+                throw new \Exception('Missing embedding data in Mistral response.');
             }
 
             return new create_embedding_request(
@@ -284,10 +288,7 @@ class mistral extends provider implements interfaces\chat_completion, interfaces
                 $json['usage']['total_tokens']
             );
         } catch (\Throwable $t) {
-            throw new invalid_provider_instance_response(
-                'Invalid response from Mistral: ' . $t->getMessage(),
-                previous: $t
-            );
+            throw new invalid_provider_instance_response('Invalid response from Mistral.');
         }
     }
 
@@ -323,7 +324,7 @@ class mistral extends provider implements interfaces\chat_completion, interfaces
             $json = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
 
             if (!isset($json['text'])) {
-                throw new \Exception('Missing text in Mistral transcription response. Mistral response: ' . $response);
+                throw new \Exception('Missing text in Mistral transcription response.');
             }
 
             $transcription = new transcription(
@@ -339,10 +340,7 @@ class mistral extends provider implements interfaces\chat_completion, interfaces
                 $json['usage']['completion_tokens'] ?? 0
             );
         } catch (\Throwable $t) {
-            throw new invalid_provider_instance_response(
-                'Invalid response from Mistral: ' . $t->getMessage(),
-                previous: $t
-            );
+            throw new invalid_provider_instance_response('Invalid response from Mistral.');
         } finally {
             // Reset headers back to JSON
             $this->curl->resetHeader();

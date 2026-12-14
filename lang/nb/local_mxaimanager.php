@@ -1,4 +1,5 @@
 <?php
+$string['task:scrub_usage_payloads'] = 'Fjern utløpte forespørsels- og svardata fra AI-bruksloggen';
 
 $string['pluginname'] = 'Moxis AI Manager';
 $string['nebius_max_tokens'] = 'Maksimalt antall utdatatokener';
@@ -112,10 +113,10 @@ $string['mxaimanager:manage_configuration'] = 'Administrer konfigurasjonen for M
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs'] = 'Denne tabellen lagrer logger over bruk av funksjonshandlinger for Moxis AI Manager-pluginen.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:id'] = 'ID';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:feature_id'] = 'ID-en til AI-funksjonen som ble brukt.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'JSON-forespørselen som ble sendt til AI-leverandøren.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'JSON-svaret som ble mottatt fra AI-leverandøren.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:request_json'] = 'Historiske forespørselsdata; nye brukslogger inneholder ikke forespørselsinnhold.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:response_json'] = 'Historiske svardata; nye brukslogger inneholder ikke svarinnhold.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:input_tokens'] = 'Antall inndatatokener brukt i forespørselen.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:output_tokens'] = 'Antall utdatatokener mottatt i svaret.';
-$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'Sesjons-ID knyttet til forespørselen.';
+$string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:session_id'] = 'En opak identifikator som brukes til å knytte relaterte forespørsler sammen.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:user_id'] = 'ID-en til brukeren som gjorde forespørselen.';
 $string['privacy:metadata:local_mxaimanager_feature_action_usage_logs:timecreated'] = 'Tidsstempelet da loggoppføringen ble opprettet.';
