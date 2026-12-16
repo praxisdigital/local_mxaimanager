@@ -113,6 +113,55 @@ class openai_test extends \base_testcase
         );
     }
 
+    public function test_structured_envelope_failure_classification(): void
+    {
+        $provider = new \local_mxaimanager\app\ai\provider\providers\openai(
+            $this->mock_base_factory,
+            ['base_url' => 'https://api.openai.com', 'api_key' => 'test_key']
+        );
+        $schema = ['anyOf' => [['type' => 'object'], ['type' => 'null']]];
+        foreach (['{"result":', '{}', '{"result":{},"extra":1}', '[]'] as $text) {
+            try {
+                $provider->normalize_structured_response($text, $schema, 'stop');
+                $this->fail('Malformed envelopes must not be accepted');
+            } catch (provider_failure $failure) {
+                $this->assertSame('invalid_structured_response', $failure->category);
+                $this->assertTrue($failure->retryable);
+            }
+        }
+        $this->assertSame('{"ok":true}', $provider->normalize_structured_response(
+            '{"result":{"ok":true}}', $schema, 'stop'
+        ));
+        foreach (['length', 'content_filter', 'refusal', null] as $finish) {
+            try {
+                $provider->normalize_structured_response('{"result":', $schema, $finish);
+                $this->fail('Incomplete responses must not be accepted');
+            } catch (invalid_provider_instance_response $failure) {
+                $this->assertNotInstanceOf(provider_failure::class, $failure);
+            }
+        }
+    }
+
+    public function test_structured_refusal_is_not_retryable_even_with_content(): void
+    {
+        $this->mock_curl->method('post')->willReturn(json_encode([
+            'choices' => [[
+                'message' => ['content' => '{}', 'refusal' => 'Refused'],
+                'finish_reason' => 'stop',
+            ]],
+        ]));
+        $provider = new \local_mxaimanager\app\ai\provider\providers\openai(
+            $this->mock_base_factory,
+            ['base_url' => 'https://api.openai.com', 'api_key' => 'test_key', 'chat_model' => 'test']
+        );
+        try {
+            $provider->chat_completion([], false, ['anyOf' => [['type' => 'object']]]);
+            $this->fail('A refusal must not be accepted');
+        } catch (invalid_provider_instance_response $failure) {
+            $this->assertNotInstanceOf(provider_failure::class, $failure);
+        }
+    }
+
     public function test_chat_completion_success(): void
     {
         $json_config = [

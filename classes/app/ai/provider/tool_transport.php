@@ -83,6 +83,10 @@ class tool_transport
             }
         }
         if ($tools !== []) {
+            // This model only accepts native function tools with reasoning disabled.
+            if ($this->openai && $model === 'gpt-6-luna') {
+                $payload['reasoning_effort'] = 'none';
+            }
             $payload['tools'] = array_map(static function (array $tool): array {
                 return ['type' => 'function', 'function' => $tool];
             }, $tools);

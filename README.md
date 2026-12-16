@@ -207,6 +207,12 @@ TTS formats allowlist (`TTS_ALLOWED_FORMATS`):
 API notes:
 
 - Chat/embeddings/images/transcription/TTS use OpenAI-compatible `/v1/...` endpoints
+- Structured chat schemas with root `anyOf` are wrapped in a wire-only object
+  because OpenAI does not accept that composition at the root. The completed
+  response is unwrapped before returning caller data; incomplete or malformed
+  envelopes raise an error instead of returning the wrapper.
+- OpenAI native tool requests for `gpt-6-luna` set `reasoning_effort` to
+  `none`, as required by that model when functions are present.
 - Image generation requires base64 (`b64_json`); URL-only responses are not supported
 - TTS returns raw audio bytes (not JSON)
 
@@ -331,6 +337,9 @@ scrubs payloads at least seven days old, including pre-upgrade logs, retaining u
 ## Change log
 
 * **1.1.3 (2026121400)**
+    - Support root `anyOf` structured chat schemas through an OpenAI transport
+      envelope while preserving the caller's response shape.
+    - Set the required reasoning mode for native Luna tool calls.
     - Classify OpenAI image failures without exposing provider payloads or suggesting automatic retries.
     - Added detailed chat completion results, per-request options, capabilities, and structured provider failures without changing existing APIs.
     - Restricted new usage logs to metrics and added seven-day historical payload scrubbing; removed raw session logging.

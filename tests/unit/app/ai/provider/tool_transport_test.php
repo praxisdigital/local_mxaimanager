@@ -205,4 +205,33 @@ class tool_transport_test extends \base_testcase
         $this->expectException(invalid_provider_instance_response::class);
         $adapter->complete([], []);
     }
+
+    public function test_luna_native_tools_disable_reasoning_only_for_openai_tool_requests(): void
+    {
+        foreach ([
+            [openai::class, 'gpt-6-luna', true, true],
+            [openai::class, 'gpt-6-luna', false, false],
+            [openai::class, 'other-model', true, false],
+            [mistral::class, 'gpt-6-luna', true, false],
+        ] as [$class, $model, $hastools, $expecteffort]) {
+            $curl = $this->createMock(\curl::class);
+            $factory = $this->createMock(factory::class);
+            $factory->method('curl')->willReturn($curl);
+            $config = ['base_url' => 'https://example.test', 'api_key' => 'fixture', 'chat_model' => $model];
+            $adapter = tool_transport::for_provider(new $class($factory, $config), $factory, $config);
+            $curl->expects($this->once())->method('post')->with(
+                $this->anything(),
+                $this->callback(function ($body) use ($expecteffort) {
+                    $payload = json_decode($body, true);
+                    if ($expecteffort) {
+                        $this->assertSame('none', $payload['reasoning_effort']);
+                    } else {
+                        $this->assertArrayNotHasKey('reasoning_effort', $payload);
+                    }
+                    return true;
+                })
+            )->willReturn('{"choices":[{"message":{"content":"done"}}]}');
+            $adapter->complete([], $hastools ? [['name' => 'test']] : []);
+        }
+    }
 }

@@ -21,7 +21,8 @@ use local_mxaimanager\app\factory as base_factory;
 
 class openai extends provider implements interfaces\chat_completion, interfaces\create_embedding,
                                          interfaces\create_image, interfaces\create_transcription,
-                                         interfaces\create_audio, interfaces\configurable_chat
+                                         interfaces\create_audio, interfaces\configurable_chat,
+                                         interfaces\structured_response_normalizer
 {
     use chat_options;
     private const TTS_ALLOWED_VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'];
@@ -295,11 +296,15 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
         }
 
         if ($json_schema !== null) {
+            $wire_schema = self::requires_schema_envelope($json_schema)
+                ? ['type' => 'object', 'properties' => (object)['result' => $json_schema],
+                    'required' => ['result'], 'additionalProperties' => false]
+                : $json_schema;
             $payload['response_format'] = [
                 'type' => 'json_schema',
                 'json_schema' => [
                     'name' => 'response_schema',
-                    'schema' => $json_schema
+                    'schema' => $wire_schema
                 ],
             ];
         } elseif ($json_mode) {
@@ -316,6 +321,10 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
 
             $json = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
 
+            if (self::requires_schema_envelope($json_schema) &&
+                    !empty($json['choices'][0]['message']['refusal'])) {
+                throw new \Exception('OpenAI refused the structured response.');
+            }
             if (!isset($json['choices'][0]['message']['content'])) {
                 throw new \Exception('Missing content in OpenAI response.');
             }
@@ -332,6 +341,42 @@ class openai extends provider implements interfaces\chat_completion, interfaces\
             throw $t;
         } catch (\Throwable $t) {
             throw new invalid_provider_instance_response('Invalid response from OpenAI.');
+        }
+    }
+
+    /** OpenAI disallows composition keywords at the root of a response schema. */
+    public static function requires_schema_envelope(?array $schema): bool
+    {
+        return $schema !== null && array_key_exists('anyOf', $schema);
+    }
+
+    public function normalize_structured_response(string $text, ?array $schema, ?string $finishreason): string
+    {
+        if (!self::requires_schema_envelope($schema)) {
+            return $text;
+        }
+        if ($finishreason !== 'stop') {
+            throw new invalid_provider_instance_response('Incomplete structured response envelope');
+        }
+        try {
+            return self::unwrap_schema_response($text);
+        } catch (invalid_provider_instance_response $e) {
+            throw new provider_failure('invalid_structured_response', true);
+        }
+    }
+
+    /** Decode only the complete wire response; never expose a malformed envelope as caller data. */
+    public static function unwrap_schema_response(string $text): string
+    {
+        try {
+            $envelope = json_decode($text, false, 512, JSON_THROW_ON_ERROR);
+            if (!$envelope instanceof \stdClass || count(get_object_vars($envelope)) !== 1 ||
+                    !property_exists($envelope, 'result')) {
+                throw new \UnexpectedValueException('Invalid response envelope');
+            }
+            return json_encode($envelope->result, JSON_THROW_ON_ERROR);
+        } catch (\Throwable $e) {
+            throw new invalid_provider_instance_response('Invalid structured response envelope', previous: $e);
         }
     }
 

@@ -14,6 +14,7 @@ use local_mxaimanager\app\ai\provider\completion_options;
 use local_mxaimanager\app\ai\provider\completion_result;
 use local_mxaimanager\app\ai\provider\completion_usage;
 use local_mxaimanager\app\ai\provider\providers\interfaces\configurable_chat;
+use local_mxaimanager\app\ai\provider\providers\interfaces\structured_response_normalizer;
 use local_mxaimanager\app\ai\provider\tool_chat_turn;
 use local_mxaimanager\app\ai\provider\tool_completion_request;
 use local_mxaimanager\app\ai\provider\providers\interfaces\chat_completion;
@@ -141,7 +142,11 @@ class action_handler
                 . 'Do not repeat any previous content, do not add explanations, and do not start a new JSON object.'
             );
         }
-        return new completion_result($json ? $this->strip_markdown_json_wrapper($text) : $text,
+        $text = $json ? $this->strip_markdown_json_wrapper($text) : $text;
+        if ($json && $handler instanceof structured_response_normalizer) {
+            $text = $handler->normalize_structured_response($text, $json_schema, $finish);
+        }
+        return new completion_result($text,
             $usage, $finish, (int) ((hrtime(true) - $start) / 1000000), $count);
     }
 

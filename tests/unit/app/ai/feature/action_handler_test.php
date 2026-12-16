@@ -17,6 +17,7 @@ use local_mxaimanager\app\factory as base_factory;
 use local_mxaimanager\app\ai\provider\message;
 use local_mxaimanager\app\ai\feature\action_handler;
 use local_mxaimanager\app\ai\provider\providers\interfaces\chat_completion;
+use local_mxaimanager\app\ai\provider\providers\interfaces\structured_response_normalizer;
 use local_mxaimanager\app\ai\provider\providers\interfaces\create_audio;
 use local_mxaimanager\app\ai\provider\providers\interfaces\create_embedding;
 use local_mxaimanager\app\ai\provider\create_audio_request;
@@ -37,8 +38,117 @@ class MockHandlerWithoutInterface
     }
 }
 
+abstract class MockNormalizingProvider implements chat_completion, structured_response_normalizer
+{
+}
+
 class action_handler_test extends base_testcase
 {
+    public function test_generic_provider_normalizes_after_continuation(): void
+    {
+        $factory = $this->createMock(base_factory::class);
+        $factory->method('user')->willReturn((object)['id' => 42]);
+        $db = $this->createMock(\moodle_database::class);
+        $db->expects($this->exactly(2))->method('insert_record')->willReturn(1);
+        $factory->method('db')->willReturn($db);
+        $provider = $this->getMockForAbstractClass(MockNormalizingProvider::class);
+        $provider->expects($this->exactly(2))->method('chat_completion')->willReturnOnConsecutiveCalls(
+            new chat_completion_request([], [], '{"wrapped":', 1, 1, 'length'),
+            new chat_completion_request([], [], 'true}', 1, 1, 'stop')
+        );
+        $schema = ['type' => 'object'];
+        $provider->expects($this->once())->method('normalize_structured_response')
+            ->with('{"wrapped":true}', $schema, 'stop')->willReturn('{"normalized":true}');
+        $handler = $this->getMockBuilder(action_handler::class)->setConstructorArgs([$factory])
+            ->onlyMethods(['get_provider_handler_provider_and_settings_json'])->getMock();
+        $handler->method('get_provider_handler_provider_and_settings_json')->willReturn($provider);
+        $result = $handler->chat_completion_detailed(new entity(), [], true, $schema, 1, [],
+            new \local_mxaimanager\app\ai\provider\completion_options(max_continuations: 1));
+        $this->assertSame('{"normalized":true}', $result->text);
+    }
+
+    public function test_openai_normal_schema_is_not_unwrapped(): void
+    {
+        $provider = $this->getMockBuilder(\local_mxaimanager\app\ai\provider\providers\openai::class)
+            ->disableOriginalConstructor()->onlyMethods(['chat_completion'])->getMock();
+        $schema = ['type' => 'object', 'properties' => ['result' => ['type' => 'string']]];
+        $this->assertSame('{"result":"value"}',
+            $provider->normalize_structured_response('{"result":"value"}', $schema, 'length'));
+        $this->assertSame('{"result":"value"}',
+            $provider->normalize_structured_response('{"result":"value"}', null, 'stop'));
+    }
+
+    public function test_openai_composed_schema_envelope_continuation(): void
+    {
+        $curl = $this->createMock(\curl::class);
+        $db = $this->createMock(\moodle_database::class);
+        $factory = $this->createMock(base_factory::class);
+        $factory->method('curl')->willReturn($curl);
+        $factory->method('db')->willReturn($db);
+        $factory->method('user')->willReturn((object)['id' => 42]);
+        $provider = new \local_mxaimanager\app\ai\provider\providers\openai($factory,
+            ['base_url' => 'https://example.test', 'api_key' => 'secret', 'chat_model' => 'model']);
+        $handler = $this->getMockBuilder(action_handler::class)->setConstructorArgs([$factory])
+            ->onlyMethods(['get_provider_handler_provider_and_settings_json'])->getMock();
+        $handler->method('get_provider_handler_provider_and_settings_json')->willReturn($provider);
+        $schema = ['anyOf' => [['type' => 'object'], ['type' => 'object', 'required' => ['remaining']]]];
+        $requests = [];
+        $curl->expects($this->exactly(2))->method('post')->willReturnCallback(
+            static function ($url, $body) use (&$requests) {
+                $requests[] = json_decode($body, true);
+                $first = count($requests) === 1;
+                return json_encode(['choices' => [['message' => ['content' =>
+                    $first ? '{"result":{"remaining":' : '"details"}}'], 'finish_reason' => $first ? 'length' : 'stop']],
+                    'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1]]);
+            });
+        $db->expects($this->exactly(2))->method('insert_record')->willReturn(1);
+        $result = $handler->chat_completion_detailed(new entity(), [new message('user', 'test')],
+            true, $schema, 1, [], new \local_mxaimanager\app\ai\provider\completion_options(max_continuations: 1));
+        $this->assertSame('{"remaining":"details"}', $result->text);
+        foreach ($requests as $request) {
+            $wire = $request['response_format']['json_schema']['schema'];
+            $this->assertSame('object', $wire['type']);
+            $this->assertSame($schema, $wire['properties']['result']);
+            $this->assertSame(['result'], $wire['required']);
+        }
+        $this->assertSame('{"result":{"remaining":', $requests[1]['messages'][1]['content']);
+    }
+
+    public function test_openai_schema_envelope_rejects_malformed_responses(): void
+    {
+        foreach (['not json', '{}', '{"result":{},"extra":1}', '{"result":'] as $text) {
+            try {
+                \local_mxaimanager\app\ai\provider\providers\openai::unwrap_schema_response($text);
+                $this->fail('Invalid envelope accepted');
+            } catch (\local_mxaimanager\app\exceptions\invalid_provider_instance_response $e) {
+                $this->assertSame('Invalid structured response envelope', $e->getMessage());
+            }
+        }
+        $this->assertSame('{"type":"input_required","remaining":"details"}',
+            \local_mxaimanager\app\ai\provider\providers\openai::unwrap_schema_response(
+                '{"result":{"type":"input_required","remaining":"details"}}'));
+    }
+
+    public function test_openai_schema_envelope_rejects_unfinished_valid_json(): void
+    {
+        $factory = $this->createMock(base_factory::class);
+        $factory->method('user')->willReturn((object)['id' => 42]);
+        $db = $this->createMock(\moodle_database::class);
+        $db->expects($this->once())->method('insert_record')->willReturn(1);
+        $factory->method('db')->willReturn($db);
+        $provider = $this->getMockBuilder(\local_mxaimanager\app\ai\provider\providers\openai::class)
+            ->disableOriginalConstructor()->onlyMethods(['chat_completion'])->getMock();
+        $provider->method('chat_completion')->willReturn(
+            new chat_completion_request([], [], '{"result":{}}', 1, 1, 'length'));
+        $handler = $this->getMockBuilder(action_handler::class)->setConstructorArgs([$factory])
+            ->onlyMethods(['get_provider_handler_provider_and_settings_json'])->getMock();
+        $handler->method('get_provider_handler_provider_and_settings_json')->willReturn($provider);
+        $this->expectException(\local_mxaimanager\app\exceptions\invalid_provider_instance_response::class);
+        $this->expectExceptionMessage('Incomplete structured response envelope');
+        $handler->chat_completion_detailed(new entity(), [], true, ['anyOf' => [['type' => 'object']]],
+            1, [], new \local_mxaimanager\app\ai\provider\completion_options(max_continuations: 0));
+    }
+
     public function test_tool_binding_mismatch_fails_before_fallback(): void
     {
         $factory = $this->createMock(base_factory::class);
